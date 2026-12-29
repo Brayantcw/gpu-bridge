@@ -1,7 +1,3 @@
-## Append samples of your project ##
 resources:
-- bridge_v1alpha1_gpujob.yaml
-- bridge_v1alpha1_gpuquota.yaml
 - bridge_v1alpha1_gpuworkload.yaml
-- bridge_v1alpha1_gpudataset.yaml
 # +kubebuilder:scaffold:manifestskustomizesamples

@@ -1,4 +1,4 @@
-# Demo TLS only. See docs/observability.md for trusted CA and server name configuration.
+# Demo TLS only. Configure a trusted CA and each service's DNS name before production.
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:

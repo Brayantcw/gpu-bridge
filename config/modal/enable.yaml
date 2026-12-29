@@ -1,4 +1,4 @@
-# Demo only. Patch BOTH deployments; see docs/identity.md for production.
+# Demo only. Patch both deployments. Production uses separate identities.
 spec:
   template:
     spec:
