@@ -1,0 +1,12 @@
+apiVersion: bridge.brayanto.dev/v1alpha1
+kind: GPUWorkload
+metadata:
+  name: mnist-t4-v1
+spec:
+  provider: modal
+  gpuType: T4
+  maxTimeoutSeconds: 360
+  modal:
+    app: gpu-bridge-mnist-v1
+    function: train
+    resultFormat: mnist

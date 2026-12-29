@@ -50,11 +50,28 @@ platform team can edit quotas, catalog entries and provider configuration.
 Only the controller writes status. The provider credentials stay in the
 controller namespace, never in a job spec or a tenant pod.
 
-The initial catalog can be a controller configuration file. For example,
-`matmul-a10-v1` resolves to the Modal app `gpu-lab`, function `benchmark`,
-one A10, no arguments and a maximum runtime of 120 seconds. GPU type is
+The catalog uses cluster-scoped `GPUWorkload` resources. Job admission
+copies the immutable workload spec into status, so deletion of a catalog
+entry does not redirect an active execution. The operator only needs `get`
+on this resource. `matmul-a10-v1` is
+fake-only. `matmul-t4-v1` resolves to the Modal app `gpu-bridge-t4-v1`,
+function `benchmark`, one T4, no arguments and a maximum function runtime
+of 60 seconds. The controller allows 120 seconds including startup. GPU type is
 configured on the deployed function. A field on a Kubernetes object cannot
 change that hardware assignment.
+
+The native relay uses a separate controller with eight workers. In enrolled
+namespaces it creates a CPU-only pod owned by the job and writes framed
+stdout/stderr to stdin through the Kubernetes attach API. The pod never
+represents GPU capacity. It has no Modal or Kubernetes credentials. Grant
+`pods/log` only to users allowed to read the namespace's execution output.
+Log retrieval failures cannot launch or cancel an execution.
+
+`kubectl gpu logs` resolves the saved Modal call ID without consulting the
+catalog. This operator-facing plugin requires both Kubernetes job read access
+and independent local Modal access; Kubernetes RBAC does not scope the user's
+Modal token. Neither path stores raw logs in CRD status. The controller logs phase
+changes with the job name and call ID, not the workload's traceback.
 
 ## Cost and capacity
 
@@ -82,15 +99,16 @@ data is missing, do not silently report zero cost.
 - Check that one tenant cannot read another tenant's jobs or change quotas.
 - Exercise the budget boundary with fake rates and a simulated month rollover.
 
-## Modal integration spike
+## Modal integration
 
-Use the [Modal Go SDK](https://modal.com/docs/guide/sdk-javascript-go) to
-look up a [deployed function and spawn a call](https://modal.com/docs/guide/trigger-deployed-functions).
-Verify lookup after controller restart, cancellation, result retention and
-which timing or billing details are actually available. Keep these details
-behind a small provider interface: submit, inspect and cancel.
+The [Modal Go SDK](https://modal.com/docs/guide/sdk-javascript-go) looks up a
+[deployed function and spawns a call](https://modal.com/docs/guide/trigger-deployed-functions).
+Only the reconcile that writes `Submitting` can launch it. Later reconciles
+use `FromID` and a nonblocking `Get`. The SDK does not expose a submission
+key for `Spawn`. An uncertain submission without an ID requires manual
+reconciliation. Unlike the fake provider, it cannot recover a call by UID.
 
-The first real workload should multiply two fixed-size matrices, synchronize
-CUDA and return the device name, elapsed compute time and a correctness check.
+The trial multiplies two 2048-square matrices of ones, synchronizes CUDA
+and returns the device name, elapsed compute time and a correctness check.
 Record end-to-end latency separately from GPU execution time. Do not
 interpret allocated GPU seconds as measured utilization.

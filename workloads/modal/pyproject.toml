@@ -1,0 +1,5 @@
+[project]
+name = "gpu-bridge-benchmark"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["modal==1.7.1", "numpy>=2.2,<3"]

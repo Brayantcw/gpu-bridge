@@ -1,0 +1,44 @@
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: manager-role
+rules:
+- apiGroups:
+  - bridge.brayanto.dev
+  resources:
+  - gpudatasets
+  - gpuworkloads
+  verbs:
+  - get
+- apiGroups:
+  - bridge.brayanto.dev
+  resources:
+  - gpujobs
+  verbs:
+  - get
+  - list
+  - update
+  - watch
+- apiGroups:
+  - bridge.brayanto.dev
+  resources:
+  - gpujobs/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - bridge.brayanto.dev
+  resources:
+  - gpujobs/status
+  - gpuquotas/status
+  verbs:
+  - get
+  - update
+- apiGroups:
+  - bridge.brayanto.dev
+  resources:
+  - gpuquotas
+  verbs:
+  - get
+  - list
+  - watch

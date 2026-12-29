@@ -1,0 +1,8 @@
+apiVersion: bridge.brayanto.dev/v1alpha1
+kind: GPUJob
+metadata:
+  name: t4-smoke
+  namespace: gpu-bridge-trial
+spec:
+  workloadRef: matmul-t4-v1
+  timeoutSeconds: 120

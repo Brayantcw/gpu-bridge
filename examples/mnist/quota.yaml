@@ -1,0 +1,9 @@
+apiVersion: bridge.brayanto.dev/v1alpha1
+kind: GPUQuota
+metadata:
+  name: default
+  namespace: gpu-bridge-trial
+spec:
+  maxConcurrentGPUs: 1
+  allowedWorkloads: [mnist-t4-v1]
+  monthlyBudgetUSDCents: 10

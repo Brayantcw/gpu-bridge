@@ -1,0 +1,106 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.22.0
+  name: gpuworkloads.bridge.brayanto.dev
+spec:
+  group: bridge.brayanto.dev
+  names:
+    kind: GPUWorkload
+    listKind: GPUWorkloadList
+    plural: gpuworkloads
+    singular: gpuworkload
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.provider
+      name: Provider
+      type: string
+    - jsonPath: .spec.gpuType
+      name: GPU
+      type: string
+    - jsonPath: .spec.modal.app
+      name: App
+      type: string
+    - jsonPath: .spec.modal.function
+      name: Function
+      type: string
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              gpuType:
+                enum:
+                - A10
+                - T4
+                type: string
+              maxTimeoutSeconds:
+                format: int32
+                maximum: 360
+                minimum: 1
+                type: integer
+              modal:
+                properties:
+                  app:
+                    maxLength: 64
+                    minLength: 1
+                    type: string
+                  function:
+                    maxLength: 128
+                    minLength: 1
+                    type: string
+                  resultFormat:
+                    enum:
+                    - matmul
+                    - discard
+                    - mnist
+                    type: string
+                required:
+                - app
+                - function
+                - resultFormat
+                type: object
+              provider:
+                enum:
+                - fake
+                - modal
+                type: string
+            required:
+            - gpuType
+            - maxTimeoutSeconds
+            - provider
+            type: object
+            x-kubernetes-validations:
+            - message: register a new version instead of changing the workload
+              rule: self == oldSelf
+            - message: only Modal workloads require a Modal target
+              rule: (self.provider == 'modal') == has(self.modal)
+            - message: the trial supports only T4
+              rule: self.provider != 'modal' || self.gpuType == 'T4'
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources: {}

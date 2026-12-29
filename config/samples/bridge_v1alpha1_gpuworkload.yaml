@@ -1,0 +1,11 @@
+apiVersion: bridge.brayanto.dev/v1alpha1
+kind: GPUWorkload
+metadata:
+  labels:
+    app.kubernetes.io/name: gpu-bridge
+    app.kubernetes.io/managed-by: kustomize
+  name: matmul-a10-v1
+spec:
+  provider: fake
+  gpuType: A10
+  maxTimeoutSeconds: 120

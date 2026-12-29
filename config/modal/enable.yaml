@@ -1,0 +1,18 @@
+spec:
+  template:
+    spec:
+      containers:
+      - name: manager
+        env:
+        - name: GPU_BRIDGE_MODAL
+          value: enabled
+        - name: MODAL_TOKEN_ID
+          valueFrom:
+            secretKeyRef:
+              name: modal-credentials
+              key: MODAL_TOKEN_ID
+        - name: MODAL_TOKEN_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: modal-credentials
+              key: MODAL_TOKEN_SECRET

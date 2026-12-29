@@ -1,0 +1,66 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.22.0
+  name: gpudatasets.bridge.brayanto.dev
+spec:
+  group: bridge.brayanto.dev
+  names:
+    kind: GPUDataset
+    listKind: GPUDatasetList
+    plural: gpudatasets
+    singular: gpudataset
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.volume
+      name: Volume
+      type: string
+    - jsonPath: .spec.sha256
+      name: SHA256
+      type: string
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: GPUDatasetSpec identifies an uploaded archive stored at /<sha256>.npz.
+            properties:
+              sha256:
+                pattern: ^[0-9a-f]{64}$
+                type: string
+              volume:
+                pattern: ^[a-z0-9][a-z0-9-]{0,62}$
+                type: string
+            required:
+            - sha256
+            - volume
+            type: object
+            x-kubernetes-validations:
+            - message: register a new version instead of changing the dataset
+              rule: self == oldSelf
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources: {}

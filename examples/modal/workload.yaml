@@ -1,0 +1,12 @@
+apiVersion: bridge.brayanto.dev/v1alpha1
+kind: GPUWorkload
+metadata:
+  name: matmul-t4-v1
+spec:
+  provider: modal
+  gpuType: T4
+  maxTimeoutSeconds: 120
+  modal:
+    app: gpu-bridge-t4-v1
+    function: benchmark
+    resultFormat: matmul

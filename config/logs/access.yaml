@@ -1,0 +1,24 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: gpu-bridge-log-pods
+rules:
+- apiGroups: [""]
+  resources: [pods]
+  verbs: [get, create]
+- apiGroups: [""]
+  resources: [pods/attach]
+  verbs: [get, create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gpu-bridge-log-pods
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: gpu-bridge-log-pods
+subjects:
+- kind: ServiceAccount
+  name: gpu-bridge-controller-manager
+  namespace: gpu-bridge-system

@@ -1,0 +1,11 @@
+apiVersion: bridge.brayanto.dev/v1alpha1
+kind: GPUJob
+metadata:
+  name: mnist-train
+  namespace: gpu-bridge-trial
+spec:
+  workloadRef: mnist-t4-v1
+  timeoutSeconds: 360
+  training:
+    datasetRef: mnist-v1
+    epochs: 3
