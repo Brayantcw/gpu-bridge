@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/gpu-bridge.svg" width="352" alt="A pixel-art bridge connecting a Kubernetes cluster to a GPU chip">
+  <img src="assets/gpu-bridge.svg" width="168" alt="GPUBridge suspension bridge">
 </p>
 
 # GPUBridge
