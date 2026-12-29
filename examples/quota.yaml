@@ -1,0 +1,10 @@
+apiVersion: bridge.brayanto.dev/v1alpha1
+kind: GPUQuota
+metadata:
+  name: default
+  namespace: team-research
+spec:
+  maxConcurrentGPUs: 1
+  allowedWorkloads:
+    - matmul-a10-v1
+  monthlyBudgetUSDCents: 500

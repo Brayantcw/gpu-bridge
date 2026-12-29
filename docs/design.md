@@ -1,0 +1,96 @@
+# Controller design
+
+## One request, one remote execution
+
+Start with independent, single-GPU jobs. Do not create a placeholder pod
+that pretends to own a GPU. The controller watches namespaced `GPUJob`
+resources and writes to their status subresource.
+
+| Phase | Meaning |
+| --- | --- |
+| Pending | Waiting for policy checks or capacity. Report the reason. |
+| Submitting | Capacity is reserved. A remote call may already exist. |
+| Submitted | The provider returned a call ID. Execution may still be queued. |
+| Running | The workload has reported that it started. |
+| Succeeded / Failed | The provider confirmed a terminal result. |
+| Cancelling | Cancellation requested; keep the reservation until confirmed. |
+| Unknown | The controller cannot establish remote state. Do not resubmit. |
+
+Store the job UID, resolved workload version, provider call ID, timestamps
+and conditions in status. Keep large results and raw logs out of the
+Kubernetes API. Make the job spec immutable; use a new job for a new run.
+
+### Reconciliation rules
+
+1. Check the namespace's `default` quota and the operator-managed workload
+   catalog. Reject unknown workloads, missing policy and invalid timeouts.
+2. Add a finalizer before creating external resources. Reserve capacity by
+   job UID using an optimistic concurrency check on the quota object.
+   Repeating the reservation for the same UID must be a no-op.
+3. Record `Submitting` before contacting the provider. Persist the returned
+   call ID immediately. On subsequent reconciliations, look up that call
+   rather than launching another one.
+4. Poll with backoff. A poll timeout means the result is not available yet;
+   it is not a failed job. Do not infer a running GPU from a call ID alone.
+5. On deletion or expiry, request cancellation and check the actual outcome.
+   Release capacity once, record usage and remove the finalizer after
+   confirmation. Reconcile abandoned reservations after a restart.
+
+**Crash window:** a remote submission can succeed before the controller
+saves its ID. A Kubernetes UID alone cannot guarantee exactly-once execution.
+The fake provider should support lookup by UID. For Modal, verify the
+available recovery semantics first. If the outcome is ambiguous, mark the
+job `Unknown`, keep its reservation and require reconciliation rather than
+risk paying for a duplicate.
+
+## What the tenant controls
+
+The tenant can create, read and delete jobs in its own namespace. Only the
+platform team can edit quotas, catalog entries and provider configuration.
+Only the controller writes status. The provider credentials stay in the
+controller namespace, never in a job spec or a tenant pod.
+
+The initial catalog can be a controller configuration file. For example,
+`matmul-a10-v1` resolves to the Modal app `gpu-lab`, function `benchmark`,
+one A10, no arguments and a maximum runtime of 120 seconds. GPU type is
+configured on the deployed function. A field on a Kubernetes object cannot
+change that hardware assignment.
+
+## Cost and capacity
+
+`maxConcurrentGPUs` limits outstanding reservations, including jobs still
+queued remotely. Count devices, not just jobs. Start with FIFO per namespace.
+This does not guarantee fairness across namespaces sharing a provider limit.
+
+The sample monthly allowance is 500 US cents, not a provider spending cap.
+Before enabling paid runs, reserve estimated cost using a configured rate,
+GPU count, runtime limit and allowance for overhead. Account for CPU, memory,
+cold starts and idle time separately where billed. Keep an audit record
+after job deletion; deleting a job must not reset the monthly total.
+Report estimates separately from confirmed charges. If pricing or billing
+data is missing, do not silently report zero cost.
+
+## Tests before the first paid run
+
+- Race two submissions for one slot; only one reservation succeeds.
+- Restart after submission but before saving the call ID. Recover the
+  original execution or stop in `Unknown` without submitting again.
+- Delete a queued job, then delete a running job. Verify capacity is not
+  released early or twice, even if completion races with cancellation.
+- Reject an unapproved workload and a request above the runtime limit
+  without contacting the provider.
+- Check that one tenant cannot read another tenant's jobs or change quotas.
+- Exercise the budget boundary with fake rates and a simulated month rollover.
+
+## Modal integration spike
+
+Use the [Modal Go SDK](https://modal.com/docs/guide/sdk-javascript-go) to
+look up a [deployed function and spawn a call](https://modal.com/docs/guide/trigger-deployed-functions).
+Verify lookup after controller restart, cancellation, result retention and
+which timing or billing details are actually available. Keep these details
+behind a small provider interface: submit, inspect and cancel.
+
+The first real workload should multiply two fixed-size matrices, synchronize
+CUDA and return the device name, elapsed compute time and a correctness check.
+Record end-to-end latency separately from GPU execution time. Do not
+interpret allocated GPU seconds as measured utilization.

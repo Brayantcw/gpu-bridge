@@ -1,0 +1,8 @@
+apiVersion: bridge.brayanto.dev/v1alpha1
+kind: GPUJob
+metadata:
+  name: matmul-smoke
+  namespace: team-research
+spec:
+  workloadRef: matmul-a10-v1
+  timeoutSeconds: 120
