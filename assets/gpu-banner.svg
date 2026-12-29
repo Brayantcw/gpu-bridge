@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
      width="1600" height="400" viewBox="0 0 400 100" shape-rendering="crispEdges" role="img">
   <title>GPUBridge</title>
-  <desc>A full-length mint graphics card with a winking face, twin cooling fans and gold contacts beside a suspension bridge.</desc>
+  <desc>A full-length mint graphics card with twin cooling fans and gold contacts beside a suspension bridge.</desc>
   <defs>
     <linearGradient id="sky" x2="0" y2="1">
       <stop stop-color="#101333"/>
@@ -84,10 +84,8 @@
     </g>
     <use xlink:href="#fan" x="20"/>
     <path d="M9 9h14v1h1v10h-1v1H9v-1H8V10h1z"/>
-    <path fill="#1a3053" d="M9 10h13v1h-5v1h-3v1h-4v2H9z"/>
-    <path fill="#98ffdf" d="M11 12h3v5h-3zM18 13h3v1h1v2h-2v-1h-2v1h-1v-2h1zM14 17h1v1h2v-1h1v2h-1v1h-2v-1h-1z"/>
-    <path fill="#fffde9" d="M11 12h2v2h-2zM18 13h2v1h-2z"/>
-    <path fill="#ff8a89" d="M10 17h3v1h-3zM19 17h3v1h-3z"/>
+    <path fill="#12607b" d="M10 11h12v2H10zM10 14h12v2H10zM10 17h12v2H10z"/>
+    <path fill="#16b5a7" d="M10 11h12v1H10zM10 14h12v1H10zM10 17h12v1H10z"/>
     <path fill="#ffdd73" d="M10 23h3v1h-3zM14 23h1v1h-1z"/>
   </g>
 </svg>

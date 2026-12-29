@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/gpu-banner.svg" width="100%" alt="GPUBridge — a winking dual-fan graphics card beside a suspension bridge">
+  <img src="assets/gpu-banner.svg" width="100%" alt="GPUBridge — a mint dual-fan graphics card beside a suspension bridge">
 </p>
 
 <h1 align="center">GPUBridge: on-demand GPUs for Kubernetes jobs</h1>

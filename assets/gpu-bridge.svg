@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
      width="432" height="216" viewBox="-2 -2 72 36" shape-rendering="crispEdges" role="img">
-  <title>GPUBridge — a winking dual-fan graphics card</title>
+  <title>GPUBridge — a mint dual-fan graphics card</title>
   <g id="gpu" fill="#0b112d">
     <path d="M0 1h6v4h2V3h39V1h9v2h7v2h3v2h2v16h-2v2h-3v2H45v4H17v-3h-1v3H8v-4H6v4H2V5H0z"/>
     <path fill="#a5dfff" d="M1 2h4v27H3V4H1z"/>
@@ -31,10 +31,8 @@
     </g>
     <use xlink:href="#fan" x="20"/>
     <path d="M9 9h14v1h1v10h-1v1H9v-1H8V10h1z"/>
-    <path fill="#1a3053" d="M9 10h13v1h-5v1h-3v1h-4v2H9z"/>
-    <path fill="#98ffdf" d="M11 12h3v5h-3zM18 13h3v1h1v2h-2v-1h-2v1h-1v-2h1zM14 17h1v1h2v-1h1v2h-1v1h-2v-1h-1z"/>
-    <path fill="#fffde9" d="M11 12h2v2h-2zM18 13h2v1h-2z"/>
-    <path fill="#ff8a89" d="M10 17h3v1h-3zM19 17h3v1h-3z"/>
+    <path fill="#12607b" d="M10 11h12v2H10zM10 14h12v2H10zM10 17h12v2H10z"/>
+    <path fill="#16b5a7" d="M10 11h12v1H10zM10 14h12v1H10zM10 17h12v1H10z"/>
     <path fill="#ffdd73" d="M10 23h3v1h-3zM14 23h1v1h-1z"/>
   </g>
 </svg>
