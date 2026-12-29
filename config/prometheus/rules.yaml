@@ -1,0 +1,39 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: gpu-bridge
+  labels:
+    app.kubernetes.io/name: gpu-bridge
+spec:
+  groups:
+    - name: gpu-bridge
+      rules:
+        - alert: GPUBridgeQueueBacklog
+          expr: max by (bridge_namespace) (gpu_bridge_queue_depth) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Continuous admission backlog in {{ $labels.bridge_namespace }}; check capacity and reservations.'
+        - alert: GPUBridgeExecutionUnknown
+          expr: max by (bridge_namespace) (gpu_bridge_unknown_jobs) > 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: 'Uncertain execution in {{ $labels.bridge_namespace }}; reconcile with the provider before retrying.'
+        - alert: GPUBridgeRepeatedFailures
+          expr: sum by (bridge_namespace) (increase(gpu_bridge_failures_total[15m])) >= 3
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Repeated failures in {{ $labels.bridge_namespace }}; inspect GPUJob status reasons.'
+        - alert: GPUBridgeAdmissionBudgetLow
+          expr: |
+            max by (bridge_namespace) (gpu_bridge_accounted_usd_cents)
+              / max by (bridge_namespace) (gpu_bridge_budget_usd_cents > 0) >= 0.8
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'At least 80% of the admission allowance used in {{ $labels.bridge_namespace }}.'

@@ -67,6 +67,15 @@ spec:
                     maximum: 5
                     minimum: 1
                     type: integer
+                  parameters:
+                    additionalProperties:
+                      type: string
+                    maxProperties: 24
+                    type: object
+                  resumeFrom:
+                    maxLength: 253
+                    pattern: ^[a-z0-9][a-z0-9.-]*$
+                    type: string
                 required:
                 - datasetRef
                 - epochs
@@ -146,6 +155,8 @@ spec:
                 x-kubernetes-list-map-keys:
                 - type
                 x-kubernetes-list-type: map
+              datasetFile:
+                type: string
               datasetSHA256:
                 type: string
               finishedAt:
@@ -159,6 +170,25 @@ spec:
                 type: string
               reason:
                 type: string
+              recovery:
+                description: JobRecovery is an operator decision on an uncertain execution,
+                  never a request to resubmit.
+                properties:
+                  callID:
+                    type: string
+                  confirmedStopped:
+                    type: boolean
+                  reason:
+                    maxLength: 256
+                    minLength: 1
+                    type: string
+                  recordedAt:
+                    format: date-time
+                    type: string
+                required:
+                - reason
+                - recordedAt
+                type: object
               reservedUSDCents:
                 format: int64
                 type: integer
@@ -166,6 +196,8 @@ spec:
                 description: ResolvedWorkload is frozen at admission, even if the
                   catalog entry is removed.
                 properties:
+                  disableLogRelay:
+                    type: boolean
                   gpuType:
                     enum:
                     - A10
@@ -191,7 +223,38 @@ spec:
                         - matmul
                         - discard
                         - mnist
+                        - training
                         type: string
+                      training:
+                        description: TrainingPolicy binds an approved package to a
+                          specific dataset and separate output volume.
+                        properties:
+                          allowedParameters:
+                            items:
+                              type: string
+                            type: array
+                          dataVolume:
+                            pattern: ^[a-z0-9][a-z0-9-]{0,62}$
+                            type: string
+                          datasetSHA256:
+                            pattern: ^[0-9a-f]{64}$
+                            type: string
+                          modelVolume:
+                            pattern: ^[a-z0-9][a-z0-9-]{0,62}$
+                            type: string
+                          packageSHA256:
+                            pattern: ^[0-9a-f]{64}$
+                            type: string
+                        required:
+                        - dataVolume
+                        - datasetSHA256
+                        - modelVolume
+                        - packageSHA256
+                        type: object
+                      version:
+                        format: int32
+                        minimum: 1
+                        type: integer
                     required:
                     - app
                     - function
@@ -228,6 +291,8 @@ spec:
                 - correct
                 - device
                 type: object
+              resumeRun:
+                type: string
               startedAt:
                 format: date-time
                 type: string
@@ -244,6 +309,8 @@ spec:
                   epochs:
                     format: int32
                     type: integer
+                  manifestSHA256:
+                    type: string
                   samples:
                     format: int32
                     type: integer

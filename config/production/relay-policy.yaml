@@ -1,0 +1,64 @@
+# A tenant namespace is dedicated to relay pods. RBAC cannot constrain a
+# create request to a particular service account, command, or container.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: gpu-bridge-relay-only
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+    - apiGroups: [""]
+      apiVersions: [v1]
+      operations: [CREATE]
+      resources: [pods]
+  variables:
+  - name: pod
+    expression: object.spec
+  - name: relay
+    expression: object.spec.containers[0]
+  validations:
+  - expression: >-
+      request.userInfo.username == 'system:serviceaccount:gpu-bridge-system:gpu-bridge-log-controller'
+      && object.metadata.name.startsWith('gpujob-')
+      && object.metadata.labels['app.kubernetes.io/name'] == 'gpu-bridge-logs'
+      && object.metadata.annotations['bridge.brayanto.dev/log-protocol'] == 'v1'
+      && size(object.metadata.ownerReferences) == 1
+      && object.metadata.ownerReferences[0].kind == 'GPUJob'
+      && object.metadata.ownerReferences[0].uid == object.metadata.labels['bridge.brayanto.dev/job-uid']
+    message: Only GPUBridge may create job-owned relay pods here
+  - expression: >-
+      variables.pod.serviceAccountName == 'gpu-bridge-log-relay'
+      && variables.pod.automountServiceAccountToken == false
+      && variables.pod.enableServiceLinks == false
+      && variables.pod.restartPolicy == 'Never'
+      && variables.pod.activeDeadlineSeconds <= 480
+      && !has(variables.pod.volumes)
+      && !has(variables.pod.initContainers)
+      && size(variables.pod.containers) == 1
+    message: Only a single uncredentialed relay is permitted
+  - expression: >-
+      variables.relay.image == 'controller:latest'
+      && variables.relay.command == ['/manager', 'log-pod']
+      && variables.relay.stdin
+      && !has(variables.relay.args)
+      && !has(variables.relay.env)
+      && !has(variables.relay.envFrom)
+      && !has(variables.relay.lifecycle)
+      && !has(variables.relay.livenessProbe)
+      && !has(variables.relay.readinessProbe)
+      && !has(variables.relay.startupProbe)
+      && variables.relay.securityContext.readOnlyRootFilesystem
+    message: Relay image and entry point must match the approved release
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: gpu-bridge-relay-only
+spec:
+  policyName: gpu-bridge-relay-only
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        bridge.brayanto.dev/relay-only: "true"

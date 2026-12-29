@@ -61,8 +61,6 @@ spec:
       - command:
         - /manager
         env:
-        - name: GPU_BRIDGE_LOG_IMAGE
-          value: controller:latest
         - name: POD_NAMESPACE
           valueFrom:
             fieldRef:

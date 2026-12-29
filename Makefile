@@ -109,7 +109,7 @@ lint-config: golangci-lint ## Verify golangci-lint linter configuration
 ##@ Build
 
 .PHONY: kubectl-gpu
-kubectl-gpu: ## Build the kubectl GPU logs plugin.
+kubectl-gpu: ## Build the kubectl GPU job, storage, packaging and logs plugin.
 	go build -o bin/kubectl-gpu ./cmd/kubectl-gpu
 
 .PHONY: build

@@ -1,0 +1,32 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: gpu-bridge-submitter
+rules:
+- apiGroups: [bridge.brayanto.dev]
+  resources: [gpujobs]
+  verbs: [create, get, list, watch, delete]
+- apiGroups: [bridge.brayanto.dev]
+  resources: [gpuquotas, gpudatasets]
+  verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: gpu-bridge-log-reader
+rules:
+- apiGroups: [""]
+  resources: [pods, pods/log]
+  verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: gpu-bridge-provisioner
+rules:
+- apiGroups: [bridge.brayanto.dev]
+  resources: [gpudatasets]
+  verbs: [create, get, list, delete]
+- apiGroups: [bridge.brayanto.dev]
+  resources: [gpuquotas]
+  verbs: [create, get, update, patch]

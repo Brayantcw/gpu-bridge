@@ -6,6 +6,8 @@ import (
 )
 
 type GPUQuotaSpec struct {
+	// +kubebuilder:validation:Enum=FIFO;RoundRobin
+	QueuePolicy string `json:"queuePolicy,omitempty"`
 	// +kubebuilder:validation:Minimum=0
 	MaxConcurrentGPUs int32    `json:"maxConcurrentGPUs"`
 	AllowedWorkloads  []string `json:"allowedWorkloads"`
@@ -15,11 +17,13 @@ type GPUQuotaSpec struct {
 }
 
 type GPUQuotaStatus struct {
+	LastWorkload string `json:"lastWorkload,omitempty"`
 	// Reservations maps job UIDs to single-GPU job names.
 	Reservations map[string]string `json:"reservations,omitempty"`
 	BudgetMonth  string            `json:"budgetMonth,omitempty"`
 	// Keep estimated debits after job deletion. A retry for the same UID costs no extra.
-	DebitsUSDCents map[string]int64 `json:"debitsUSDCents,omitempty"`
+	DebitsUSDCents    map[string]int64 `json:"debitsUSDCents,omitempty"`
+	ConfirmedUSDCents map[string]int64 `json:"confirmedUSDCents,omitempty"`
 }
 
 // +kubebuilder:object:root=true

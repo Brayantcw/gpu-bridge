@@ -32,4 +32,4 @@ go.work
 __pycache__/
 .modal.toml
 .env
-/artifacts/mnist/
+/artifacts/

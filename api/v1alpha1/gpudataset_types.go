@@ -8,6 +8,8 @@ import (
 // GPUDatasetSpec identifies an uploaded archive stored at /<sha256>.npz.
 // +kubebuilder:validation:XValidation:rule="self == oldSelf",message="register a new version instead of changing the dataset"
 type GPUDatasetSpec struct {
+	// +kubebuilder:validation:Pattern=`^[a-zA-Z0-9][a-zA-Z0-9._-]{0,199}$`
+	FileName string `json:"fileName,omitempty"`
 	// +kubebuilder:validation:Pattern=`^[a-z0-9][a-z0-9-]{0,62}$`
 	Volume string `json:"volume"`
 	// +kubebuilder:validation:Pattern=`^[0-9a-f]{64}$`

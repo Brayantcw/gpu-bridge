@@ -7,7 +7,6 @@ import (
 	. "github.com/onsi/gomega"
 	core "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	api "brayanto.dev/gpu-bridge/api/v1alpha1"
@@ -52,8 +51,7 @@ var _ = Describe("Single-GPU admission", func() {
 	}
 	reconcile := func() {
 		r := &GPUJobReconciler{Client: k8sClient, Provider: fake, Now: fake.Now}
-		_, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(quota)})
-		Expect(err).NotTo(HaveOccurred())
+		Expect(cycle(ctx, r, quota)).To(Succeed())
 		refresh(quota)
 	}
 
@@ -141,5 +139,20 @@ var _ = Describe("Single-GPU admission", func() {
 		var calls core.ConfigMapList
 		Expect(k8sClient.List(ctx, &calls, client.InNamespace(ns))).To(Succeed())
 		Expect(calls.Items).To(BeEmpty())
+	})
+
+	It("releases a missing fake execution while preserving its queued neighbor", func() {
+		first, second := job("a"), job("b")
+		Expect(k8sClient.Create(ctx, first)).To(Succeed())
+		Expect(k8sClient.Create(ctx, second)).To(Succeed())
+		reconcile()
+		refresh(first)
+		Expect(fake.Forget(ctx, first.Status.ProviderCallID)).To(Succeed())
+		reconcile()
+		refresh(first)
+		refresh(second)
+		Expect(first.Status.Reason).To(Equal("ExecutionMissing"))
+		Expect(first.Finalizers).To(BeEmpty())
+		Expect(second.Status.Phase).To(Equal("Running"))
 	})
 })

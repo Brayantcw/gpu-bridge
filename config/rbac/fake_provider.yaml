@@ -1,3 +1,5 @@
+# Dedicated system namespace: ledger (create/get/update) and fake execution
+# records (also delete). No tenant or log-controller access.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:

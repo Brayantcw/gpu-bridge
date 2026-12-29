@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: log-controller
+  namespace: system
+  labels:
+    control-plane: log-controller
+    app.kubernetes.io/name: gpu-bridge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      control-plane: log-controller
+      app.kubernetes.io/name: gpu-bridge
+  template:
+    metadata:
+      labels:
+        control-plane: log-controller
+        app.kubernetes.io/name: gpu-bridge
+    spec:
+      serviceAccountName: log-controller
+      terminationGracePeriodSeconds: 15
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: manager
+        image: controller:latest
+        command: [/manager]
+        args: [--log-controller, --leader-elect, --health-probe-bind-address=:8081]
+        env:
+        - name: GPU_BRIDGE_LOG_IMAGE
+          value: controller:latest
+        - name: GPU_BRIDGE_LOG_TARGETS
+          value: '{"gpu-bridge-t4-v1":["benchmark"],"gpu-bridge-progress-v1":["progress"],"gpu-bridge-mnist-v1":["train"]}'
+        ports:
+        - name: health
+          containerPort: 8081
+        securityContext:
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: health
+          initialDelaySeconds: 15
+          periodSeconds: 20
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: health
+        resources:
+          limits:
+            cpu: 500m
+            memory: 128Mi
+          requests:
+            cpu: 10m
+            memory: 64Mi
+        volumeMounts: []
+      volumes: []

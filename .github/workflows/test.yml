@@ -27,3 +27,5 @@ jobs:
         run: |
           go mod tidy
           make test
+      - name: Verify offline Python training contracts
+        run: python3 -m unittest discover -s workloads/modal -p 'test_*.py'

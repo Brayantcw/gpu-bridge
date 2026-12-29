@@ -2,8 +2,10 @@ package main
 
 import (
 	"crypto/tls"
+	"encoding/json"
 	"flag"
 	"os"
+	"strings"
 	"time"
 
 	modal "github.com/modal-labs/modal-client/go"
@@ -14,8 +16,10 @@ import (
 
 	"k8s.io/apimachinery/pkg/runtime"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
+	"k8s.io/apimachinery/pkg/util/validation"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/healthz"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	"sigs.k8s.io/controller-runtime/pkg/metrics/filters"
@@ -56,6 +60,9 @@ func main() {
 	var secureMetrics bool
 	var enableHTTP2 bool
 	var tlsOpts []func(*tls.Config)
+	logController := flag.Bool("log-controller", false, "Run only the log relay controller")
+	tenantNamespaces := flag.String("tenant-namespaces", "", "Namespaces to watch and allow for paid jobs, "+
+		"comma-separated (default: watch all, paid only in gpu-bridge-trial)")
 	flag.StringVar(&metricsAddr, "metrics-bind-address", "0", "The address the metrics endpoint binds to. "+
 		"Use :8443 for HTTPS or :8080 for HTTP, or leave as 0 to disable the metrics service.")
 	flag.StringVar(&probeAddr, "health-probe-bind-address", ":8081", "The address the probe endpoint binds to.")
@@ -151,13 +158,32 @@ func main() {
 		metricsServerOptions.KeyName = metricsCertKey
 	}
 
+	var cacheOptions cache.Options
+	var paidNamespaces map[string]bool
+	if *tenantNamespaces != "" {
+		cacheOptions.DefaultNamespaces = map[string]cache.Config{}
+		paidNamespaces = map[string]bool{}
+		for ns := range strings.SplitSeq(*tenantNamespaces, ",") {
+			if len(validation.IsDNS1123Label(ns)) != 0 {
+				setupLog.Info("Invalid tenant namespace", "namespace", ns)
+				os.Exit(1)
+			}
+			cacheOptions.DefaultNamespaces[ns] = cache.Config{}
+			paidNamespaces[ns] = true
+		}
+	}
+	lease := "039ea59d.brayanto.dev"
+	if *logController {
+		lease = "logs.brayanto.dev"
+	}
 	mgr, err := ctrl.NewManager(ctrl.GetConfigOrDie(), ctrl.Options{
 		Scheme:                 scheme,
+		Cache:                  cacheOptions,
 		Metrics:                metricsServerOptions,
 		WebhookServer:          webhookServer,
 		HealthProbeBindAddress: probeAddr,
 		LeaderElection:         enableLeaderElection,
-		LeaderElectionID:       "039ea59d.brayanto.dev",
+		LeaderElectionID:       lease,
 		// LeaderElectionReleaseOnCancel defines if the leader should step down voluntarily
 		// when the Manager ends. This requires the binary to immediately end when the
 		// Manager is stopped, otherwise, this setting is unsafe. Setting this significantly
@@ -181,34 +207,53 @@ func main() {
 		setupLog.Error(err, "Failed to create API client")
 		os.Exit(1)
 	}
-	namespace := os.Getenv("POD_NAMESPACE")
-	if namespace == "" {
-		namespace = "gpu-bridge-system"
-	}
-	reconciler := &controller.GPUJobReconciler{
-		Client:   direct,
-		Provider: provider.Fake{Client: direct, Namespace: namespace, Now: time.Now},
-		Now:      time.Now,
-	}
-	logs := &logpod.Reconciler{Client: direct, Config: mgr.GetConfig(), Image: os.Getenv("GPU_BRIDGE_LOG_IMAGE")}
+	var mc *modal.Client
 	if os.Getenv("GPU_BRIDGE_MODAL") == "enabled" {
-		mc, err := modal.NewClient()
+		mc, err = modal.NewClient()
 		if err != nil {
 			setupLog.Error(err, "Failed to initialize Modal")
 			os.Exit(1)
 		}
 		defer mc.Close()
-		reconciler.Modal = provider.Modal{Client: mc}
-		logs.Modal = mc
 	}
-	if logs.Image != "" {
-		if err := logs.SetupWithManager(mgr); err != nil {
-			setupLog.Error(err, "Failed to create log pod controller")
+	if *logController {
+		logs := &logpod.Reconciler{
+			Client: direct, Config: mgr.GetConfig(), Modal: mc, Image: os.Getenv("GPU_BRIDGE_LOG_IMAGE"),
+			PreviousImages: strings.Split(os.Getenv("GPU_BRIDGE_PREVIOUS_LOG_IMAGES"), ","),
+		}
+		if logs.Image == "" {
+			setupLog.Info("GPU_BRIDGE_LOG_IMAGE is required for the log controller")
 			os.Exit(1)
 		}
+		if policy := os.Getenv("GPU_BRIDGE_LOG_TARGETS"); policy != "" {
+			if err := json.Unmarshal([]byte(policy), &logs.Targets); err != nil {
+				setupLog.Error(err, "Invalid GPU_BRIDGE_LOG_TARGETS")
+				os.Exit(1)
+			}
+		}
+		err = logs.SetupWithManager(mgr)
+	} else {
+		namespace := os.Getenv("POD_NAMESPACE")
+		if namespace == "" {
+			namespace = "gpu-bridge-system"
+		}
+		reconciler := &controller.GPUJobReconciler{
+			Client:          direct,
+			Provider:        provider.Fake{Client: direct, Namespace: namespace, Now: time.Now},
+			Now:             time.Now,
+			LedgerNamespace: namespace,
+			PaidNamespaces:  paidNamespaces,
+		}
+		if mc != nil {
+			reconciler.Modal = provider.Modal{Client: mc}
+		}
+		if len(paidNamespaces) > 0 {
+			reconciler.Provider = nil
+		}
+		err = reconciler.SetupWithManager(mgr)
 	}
-	if err := reconciler.SetupWithManager(mgr); err != nil {
-		setupLog.Error(err, "Failed to create controller", "controller", "gpujob")
+	if err != nil {
+		setupLog.Error(err, "Failed to create controller", "logController", *logController)
 		os.Exit(1)
 	}
 	// +kubebuilder:scaffold:builder

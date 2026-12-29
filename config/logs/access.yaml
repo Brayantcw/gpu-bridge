@@ -20,5 +20,21 @@ roleRef:
   name: gpu-bridge-log-pods
 subjects:
 - kind: ServiceAccount
-  name: gpu-bridge-controller-manager
+  name: gpu-bridge-log-controller
   namespace: gpu-bridge-system
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gpu-bridge-log-relay
+automountServiceAccountToken: false
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gpu-bridge-isolate-log-relays
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: gpu-bridge-logs
+  policyTypes: [Ingress, Egress]

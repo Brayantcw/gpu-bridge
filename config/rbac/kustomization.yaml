@@ -1,9 +1,5 @@
 resources:
-# All RBAC will be applied under this service account in
-# the deployment namespace. You may comment out this resource
-# if your manager will use a service account that exists at
-# runtime. Be sure to update RoleBinding and ClusterRoleBinding
-# subjects if changing service account names.
+# Separate manager and log-controller identities.
 - service_account.yaml
 - role.yaml
 - role_binding.yaml
@@ -19,20 +15,5 @@ resources:
 - metrics_auth_role.yaml
 - metrics_auth_role_binding.yaml
 - metrics_reader_role.yaml
-# For each CRD, "Admin", "Editor" and "Viewer" roles are scaffolded by
-# default, aiding admins in cluster management. Those roles are
-# not used by the gpu-bridge itself. You can comment the following lines
-# if you do not want those helpers be installed with your Project.
-- gpudataset_admin_role.yaml
-- gpudataset_editor_role.yaml
-- gpudataset_viewer_role.yaml
-- gpuworkload_admin_role.yaml
-- gpuworkload_editor_role.yaml
-- gpuworkload_viewer_role.yaml
-- gpuquota_admin_role.yaml
-- gpuquota_editor_role.yaml
-- gpuquota_viewer_role.yaml
-- gpujob_admin_role.yaml
-- gpujob_editor_role.yaml
-- gpujob_viewer_role.yaml
+# The scaffolded admin/editor roles are not tenant roles. See ../tenants.
 

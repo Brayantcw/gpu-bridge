@@ -12,6 +12,7 @@ import (
 
 	modal "github.com/modal-labs/modal-client/go"
 	"github.com/spf13/pflag"
+	core "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/tools/clientcmd"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -29,7 +30,13 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	if len(args) > 0 && (args[0] == "dataset" || args[0] == "artifacts") {
+	if len(args) > 0 {
+		switch args[0] {
+		case "status", "wait", "recover", "reconcile-cost":
+			return jobCommand(ctx, args)
+		}
+	}
+	if len(args) > 0 && (args[0] == "dataset" || args[0] == "artifacts" || args[0] == "workload") {
 		return storage(ctx, args)
 	}
 	flags := pflag.NewFlagSet("kubectl gpu logs", pflag.ContinueOnError)
@@ -40,7 +47,7 @@ func run(ctx context.Context, args []string) error {
 	source := flags.String("source", "", "filter stdout, stderr or system")
 	timestamps := flags.Bool("timestamps", false, "include UTC timestamps")
 	flags.Usage = func() {
-		fmt.Fprintln(os.Stderr, "Usage: kubectl gpu logs JOB [flags]\n"+storageUsage)
+		fmt.Fprintln(os.Stderr, "Usage: kubectl gpu logs JOB [flags]\n"+jobUsage+"\n"+storageUsage)
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {
@@ -91,6 +98,9 @@ func kubeClient(kubeContext, ns string) (client.Client, string, error) {
 		return nil, "", err
 	}
 	scheme := runtime.NewScheme()
+	if err := core.AddToScheme(scheme); err != nil {
+		return nil, "", err
+	}
 	if err := api.AddToScheme(scheme); err != nil {
 		return nil, "", err
 	}

@@ -11,6 +11,11 @@ waited and how much of the team's budget it used.
 opt-in [T4 trial](#modal-t4-trial) runs a PyTorch benchmark or
 [trains a handwritten digit classifier](#train-mnist-and-run-local-inference).
 
+For other projects, see [reviewed Python packages and checkpoint resume](docs/training.md).
+For a shared installation, review [identity and deployment policy](docs/identity.md)
+and [Prometheus, alerts and Grafana](docs/observability.md). The default installation
+is for a trusted development cluster, not a production security boundary.
+
 ## What runs where
 
 ```mermaid
@@ -59,6 +64,7 @@ make docker-build IMG=gpu-bridge:dev
 kind load docker-image gpu-bridge:dev --name gpu-bridge
 make deploy IMG=gpu-bridge:dev
 kubectl rollout status -n gpu-bridge-system deployment/gpu-bridge-controller-manager
+kubectl rollout status -n gpu-bridge-system deployment/gpu-bridge-log-controller
 kubectl apply -f config/samples/bridge_v1alpha1_gpuworkload.yaml
 kubectl create namespace team-research
 kubectl -n team-research apply -f config/logs/access.yaml
@@ -76,6 +82,10 @@ kubectl get gpujobs -n team-research -w
 The fake provider simulates a 60-second run and a five-second stop delay.
 It stores one ConfigMap per active execution in the operator namespace,
 keyed by job UID. Jobs are ordered by creation time, then name for ties.
+For fairness between different workload names, set `spec.queuePolicy: RoundRobin`
+on the namespace's GPUQuota. This preserves FIFO within each workload and
+rotates the first workload after each reservation. It does not impose a
+workspace-wide concurrency limit.
 In another terminal, while the first job is running:
 
 ```sh
@@ -129,8 +139,9 @@ keep the deployed function within the same single-T4 trial limits.
 
 On a cluster deployment, enroll each dedicated job namespace with
 `kubectl -n NAMESPACE apply -f config/logs/access.yaml`. This grants the
-operator pod creation, read and attach access in that namespace. The sample
-binding assumes the default operator service account in `gpu-bridge-system`.
+separate log controller pod creation, read and attach access in that namespace.
+The execution controller does not get these permissions. Reapply this file in
+each enrolled namespace when upgrading from the single-controller release.
 The log worker is independent of job admission. Once a call ID is saved it
 creates a CPU-only `gpujob-<job-name>` pod (UID suffix instead of name if
 the result would exceed 63 characters). No Modal credentials or service
@@ -148,8 +159,12 @@ the container runtime; `kubectl logs` displays both. The fake provider only
 emits lifecycle messages. A completed pod keeps its logs until job deletion,
 subject to Kubernetes log rotation and pod garbage collection. Reconnecting
 can replay older entries. Use the GPUJob phase as the source of truth if
-the relay fails. To replay a pre-catalog job while Modal is enabled, annotate
-it with `bridge.brayanto.dev/replay-logs=true`.
+the relay fails. If a relay exceeds its deadline (for example after host
+sleep), the controller can replay a finished call once in `gpujob-replay-<UID>`
+without launching it again. For an older job with a saved catalog snapshot, a platform
+operator can request replay with `bridge.brayanto.dev/replay-logs=true`.
+This requires the target to be allowed in `GPU_BRIDGE_LOG_TARGETS` and
+`spec.disableLogRelay` to be false. Jobs without a snapshot require direct logs.
 
 ### Direct Modal logs
 
@@ -199,9 +214,10 @@ kubectl apply -f examples/modal/quota.yaml
   uv run modal deploy --profile gpu-bridge benchmark.py
   uv run python install_secret.py
 )
-kubectl -n gpu-bridge-system patch deployment gpu-bridge-controller-manager \
-  --type=strategic --patch-file config/modal/enable.yaml
-kubectl -n gpu-bridge-system rollout status deployment/gpu-bridge-controller-manager
+for d in gpu-bridge-controller-manager gpu-bridge-log-controller; do
+  kubectl -n gpu-bridge-system patch deployment "$d" --type=strategic --patch-file config/modal/enable.yaml
+  kubectl -n gpu-bridge-system rollout status deployment/"$d"
+done
 kubectl create -f examples/modal/job.yaml
 kubectl -n gpu-bridge-trial wait --for=condition=Finished gpujob/t4-smoke --timeout=160s
 kubectl -n gpu-bridge-trial get gpujob t4-smoke -o yaml
@@ -211,16 +227,16 @@ kubectl -n gpu-bridge-trial get gpujob t4-smoke -o yaml
 successful result reports the device, correctness and CUDA event duration
 in microseconds. The difference between `submittedAt` and `finishedAt`
 also includes scheduling, startup and polling. A missing call ID after a
-crash leaves the job `Unknown` and the slot reserved. Check Modal before
-manually reconciling an uncertain call; do not resubmit it automatically.
+crash is recovered from the operator journal when possible. Otherwise the
+job stays `Unknown` and the slot stays reserved. See [recovery](#operator-recovery-and-billing).
 
 At [published rates](https://modal.com/pricing), 60 T4 GPU-seconds cost
 $0.009 before overhead. The example budgets five cents for one attempt,
 including headroom. Paid workloads with a catalog timeout up to 120 seconds
 debit five cents; longer ones (up to 360 seconds) debit ten cents in `GPUQuota.status`
-by job UID, even on failure. Debits survive job deletion and roll over on
-the first admission of a new UTC month. Recreating the quota resets this
-local ledger. It is not a provider-side cap or a measurement of actual cost.
+by UID. Each month's operator-namespace ledger survives job and quota deletion.
+Accepted and ambiguous calls retain their debit even on failure. These are
+admission estimates, not a provider-side cap or an invoice.
 
 For a longer live demo, deploy `workloads/modal/progress.py` in place of
 `benchmark.py`, register `examples/modal/progress-workload.yaml`, allowlist
@@ -232,9 +248,10 @@ startup. The T4 remains allocated between checks.
 After the job is terminal, return to fake-only mode and remove the cluster token:
 
 ```sh
-kubectl -n gpu-bridge-system set env deployment/gpu-bridge-controller-manager \
-  GPU_BRIDGE_MODAL- MODAL_TOKEN_ID- MODAL_TOKEN_SECRET-
-kubectl -n gpu-bridge-system rollout status deployment/gpu-bridge-controller-manager
+for d in gpu-bridge-controller-manager gpu-bridge-log-controller; do
+  kubectl -n gpu-bridge-system set env deployment/"$d" GPU_BRIDGE_MODAL- MODAL_TOKEN_ID- MODAL_TOKEN_SECRET-
+  kubectl -n gpu-bridge-system rollout status deployment/"$d"
+done
 kubectl -n gpu-bridge-system delete secret modal-credentials
 ```
 
@@ -277,15 +294,19 @@ kubectl gpu dataset ls -n gpu-bridge-trial
 
 The plugin checks SHA-256 before upload and registers a namespaced `GPUDataset`.
 The container verifies the read-only archive again. To download a copy, use
-`kubectl gpu dataset pull mnist-v1 NEW_FILE -n gpu-bridge-trial`.
+`kubectl gpu dataset pull mnist-v1 NEW_FILE -n gpu-bridge-trial`. Repeating
+`push` with identical data repairs missing remote bytes. Redeploy the
+updated Python app before using training: it must expose `verify_inputs`,
+a CPU-only call that checks the archive and requested checkpoint before GPU
+submission. CPU time and storage can incur charges even if no GPU runs.
 
 Enable the operator with `install_secret.py` and `config/modal/enable.yaml`
 as in the T4 trial above. The following `create` starts paid compute:
 
 ```sh
 kubectl create -f examples/mnist/job.yaml
-kubectl -n gpu-bridge-trial wait --for=create pod/gpujob-mnist-train --timeout=90s
-kubectl -n gpu-bridge-trial logs -f gpujob-mnist-train
+kubectl gpu wait mnist-train -n gpu-bridge-trial --timeout 8m
+kubectl -n gpu-bridge-trial logs gpujob-mnist-train
 kubectl -n gpu-bridge-trial get gpujob mnist-train -o yaml
 ```
 
@@ -307,13 +328,39 @@ dataset record does not delete remote files. Keep the UID or pull the
 artifacts before deleting the job. Volume storage and egress are subject
 to [Modal pricing](https://modal.com/pricing).
 
-## Next steps
+## Operator recovery and billing
 
-1. **Modal:** distinguish queue time from cold start and reconcile actual charges.
-2. **Shared clusters:** add per-tenant usage reports and
-   tests for simultaneous submissions from different namespaces.
-3. **Observability:** expose queue depth, completion time, failures and
-   estimated spend to Prometheus. Explore a `kroak` view once the API settles.
+`kubectl gpu status JOB -n NAMESPACE` prints job status as JSON. `kubectl gpu wait`
+returns success only for `Succeeded`. It fails on cancellation, failure, timeout
+or replacement of a job with the same name.
+
+For an `Unknown` Modal job, inspect the provider's call history and match the
+workspace, deployment, time and job UID before acting. Only an administrator
+with permission to update job status should issue a recovery decision.
+
+```sh
+uid=$(kubectl -n "$ns" get gpujob "$job" -o jsonpath='{.metadata.uid}')
+kubectl gpu recover "$job" -n "$ns" --uid "$uid" --call-id "$verified_call" --reason "$ticket"
+```
+
+If the call ID is already known, restore provider access instead. Only when
+independent evidence establishes **no execution is active**, use
+`--confirmed-stopped` instead of `--call-id`. This records a failed outcome,
+not a refund. Neither action calls `Spawn`. Do not strip a job finalizer.
+
+The execution controller maintains a ConfigMap named `gpu-usage-NAMESPACE-YYYY-MM`
+in `gpu-bridge-system` for each paid namespace and UTC month. Preserve these
+records during upgrades. A billing operator can import a verified whole-cent
+total for an existing estimate, including after job deletion:
+
+```sh
+kubectl gpu reconcile-cost "$uid" -n "$ns" --month "$month" --cents "$cents" --reason "$reference"
+```
+
+This requires write access to the operator ledger and current quota status.
+It is manual reconciliation, not automated invoice attribution. Never treat
+missing charges as zero. A single ConfigMap has a 1 MiB limit; back up and
+move the ledger to a durable external store before high-volume use.
 
 See [controller design](docs/design.md) for lifecycle, failure handling,
 access boundaries and open questions.

@@ -1,0 +1,14 @@
+apiVersion: bridge.brayanto.dev/v1alpha1
+kind: GPUJob
+metadata:
+  name: regression-next
+  namespace: gpu-bridge-trial
+spec:
+  workloadRef: regression-v1
+  timeoutSeconds: 360
+  training:
+    datasetRef: pairs-v1
+    epochs: 4
+    parameters:
+      learning_rate: "0.05"
+    resumeFrom: regression-first

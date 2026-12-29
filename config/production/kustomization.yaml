@@ -1,0 +1,29 @@
+resources:
+- ../default
+- ../network-policy
+- tenant
+- catalog.yaml
+- relay-policy.yaml
+- egress.yaml
+patches:
+- path: restrict.yaml
+- path: credentials.yaml
+- target:
+    kind: Deployment
+  patch: |-
+    - op: add
+      path: /spec/template/spec/containers/0/args/-
+      value: --tenant-namespaces=team-research
+    - op: add
+      path: /spec/template/spec/securityContext/runAsUser
+      value: 65532
+    - op: add
+      path: /spec/template/spec/securityContext/runAsGroup
+      value: 65532
+- target:
+    kind: NetworkPolicy
+    name: allow-metrics-traffic
+  patch: |-
+    - op: replace
+      path: /metadata/namespace
+      value: gpu-bridge-system

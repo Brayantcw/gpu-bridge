@@ -157,6 +157,11 @@ var _ = Describe("Manager", Ordered, func() {
 			Eventually(verifyControllerUp).Should(Succeed())
 		})
 
+		It("isolates tenant access and drains cancelled fake jobs before admitting the next job", func() {
+			_,err:=utils.Run(exec.Command("bash","test/e2e/fake-jobs.sh"))
+			Expect(err).NotTo(HaveOccurred())
+		})
+
 		It("should ensure the metrics endpoint is serving metrics", func() {
 			By("creating a ClusterRoleBinding for the service account to allow access to metrics")
 			cmd := exec.Command("kubectl", "create", "clusterrolebinding", metricsRoleBindingName,

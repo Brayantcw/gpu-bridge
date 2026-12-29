@@ -17,6 +17,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	api "brayanto.dev/gpu-bridge/api/v1alpha1"
+	"brayanto.dev/gpu-bridge/internal/observability"
 )
 
 // Frames keep untrusted Python output separate from the terminal job status.
@@ -77,13 +78,20 @@ func (r *Reconciler) attach(ctx context.Context, j *api.GPUJob, p *core.Pod) err
 	cancel()
 	_ = reader.Close()
 	forwardErr := <-done
-	if forwardErr != nil && err == context.Canceled {
+	if forwardErr != nil && (err == nil || err == context.Canceled) {
 		return forwardErr
 	}
 	return err
 }
 
 func (r *Reconciler) forward(ctx context.Context, j *api.GPUJob, enc *json.Encoder) error {
+	if !r.allowed(j) {
+		return nil
+	}
+	defer observability.EndLog(j.Namespace, string(j.UID))
+	observe := func(message string) {
+		observability.ObserveLog(j.Namespace, string(j.UID), message)
+	}
 	info := fmt.Sprintf("[gpu-bridge] job=%s provider=%s call=%s\n", j.Name, j.Status.Provider, j.Status.ProviderCallID)
 	if err := enc.Encode(frame{Text: info}); err != nil {
 		return err
@@ -105,7 +113,8 @@ func (r *Reconciler) forward(ctx context.Context, j *api.GPUJob, enc *json.Encod
 		if err := r.Get(ctx, client.ObjectKeyFromObject(j), &current); err != nil {
 			return err
 		}
-		if current.UID != j.UID {
+		if current.UID != j.UID || !r.allowed(&current) || current.Status.Provider != j.Status.Provider ||
+			current.Status.ProviderCallID != j.Status.ProviderCallID {
 			return nil
 		}
 		status := current.Status
@@ -119,7 +128,7 @@ func (r *Reconciler) forward(ctx context.Context, j *api.GPUJob, enc *json.Encod
 					continue
 				}
 			}
-			if err := fetch(ctx, call, enc, &since); err != nil {
+			if err := fetch(ctx, call, enc, &since, observe); err != nil {
 				return err
 			}
 		}
@@ -144,7 +153,7 @@ func (r *Reconciler) forward(ctx context.Context, j *api.GPUJob, enc *json.Encod
 	}
 }
 
-func fetch(ctx context.Context, call *modal.FunctionCall, enc *json.Encoder, since *time.Time) error {
+func fetch(ctx context.Context, call *modal.FunctionCall, enc *json.Encoder, since *time.Time, observe func(string)) error {
 	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
 	defer cancel()
 	start := *since
@@ -152,10 +161,10 @@ func fetch(ctx context.Context, call *modal.FunctionCall, enc *json.Encoder, sin
 	if err != nil {
 		return err
 	}
-	return forwardEntries(entries, enc, since)
+	return forwardEntries(entries, enc, since, observe)
 }
 
-func forwardEntries(entries iter.Seq2[modal.LogEntry, error], enc *json.Encoder, since *time.Time) error {
+func forwardEntries(entries iter.Seq2[modal.LogEntry, error], enc *json.Encoder, since *time.Time, observe func(string)) error {
 	// Modal may return the boundary entry again. Compare against the previous
 	// poll, not the previous entry: traceback fragments can share a timestamp.
 	start := *since
@@ -168,6 +177,9 @@ func forwardEntries(entries iter.Seq2[modal.LogEntry, error], enc *json.Encoder,
 		}
 		if err := enc.Encode(frame{Text: entry.Message, Stderr: entry.Source == modal.LogSourceStderr}); err != nil {
 			return err
+		}
+		if entry.Source == modal.LogSourceStdout {
+			observe(entry.Message)
 		}
 		if !entry.Timestamp.Before(*since) {
 			*since = entry.Timestamp.Add(time.Nanosecond)

@@ -23,17 +23,26 @@ type TrainingSpec struct {
 	// +kubebuilder:validation:Minimum=1
 	// +kubebuilder:validation:Maximum=5
 	Epochs int32 `json:"epochs"`
+	// +kubebuilder:validation:MaxProperties=24
+	Parameters map[string]string `json:"parameters,omitempty"`
+	// +kubebuilder:validation:MaxLength=253
+	// +kubebuilder:validation:Pattern=`^[a-z0-9][a-z0-9.-]*$`
+	ResumeFrom string `json:"resumeFrom,omitempty"`
 }
 
 type TrainingResult struct {
-	Device  string `json:"device"`
-	Correct int32  `json:"correct"`
-	Samples int32  `json:"samples"`
-	Epochs  int32  `json:"epochs"`
-	SHA256  string `json:"sha256"`
+	Device         string `json:"device"`
+	Correct        int32  `json:"correct"`
+	Samples        int32  `json:"samples"`
+	Epochs         int32  `json:"epochs"`
+	SHA256         string `json:"sha256"`
+	ManifestSHA256 string `json:"manifestSHA256,omitempty"`
 }
 
 type GPUJobStatus struct {
+	ResumeRun   string       `json:"resumeRun,omitempty"`
+	DatasetFile string       `json:"datasetFile,omitempty"`
+	Recovery    *JobRecovery `json:"recovery,omitempty"`
 	// ResolvedWorkload is frozen at admission, even if the catalog entry is removed.
 	ResolvedWorkload *GPUWorkloadSpec `json:"resolvedWorkload,omitempty"`
 	Phase            string           `json:"phase,omitempty"`
@@ -52,6 +61,16 @@ type GPUJobStatus struct {
 	// +listType=map
 	// +listMapKey=type
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
+}
+
+// JobRecovery is an operator decision on an uncertain execution, never a request to resubmit.
+type JobRecovery struct {
+	CallID           string `json:"callID,omitempty"`
+	ConfirmedStopped bool   `json:"confirmedStopped,omitempty"`
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=256
+	Reason     string      `json:"reason"`
+	RecordedAt metav1.Time `json:"recordedAt"`
 }
 
 type BenchmarkResult struct {

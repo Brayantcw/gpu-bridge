@@ -50,6 +50,11 @@ spec:
                 format: int64
                 minimum: 0
                 type: integer
+              queuePolicy:
+                enum:
+                - FIFO
+                - RoundRobin
+                type: string
             required:
             - allowedWorkloads
             - maxConcurrentGPUs
@@ -58,6 +63,11 @@ spec:
             properties:
               budgetMonth:
                 type: string
+              confirmedUSDCents:
+                additionalProperties:
+                  format: int64
+                  type: integer
+                type: object
               debitsUSDCents:
                 additionalProperties:
                   format: int64
@@ -65,6 +75,8 @@ spec:
                 description: Keep estimated debits after job deletion. A retry for
                   the same UID costs no extra.
                 type: object
+              lastWorkload:
+                type: string
               reservations:
                 additionalProperties:
                   type: string

@@ -1,3 +1,4 @@
+# Demo only. Patch BOTH deployments; see docs/identity.md for production.
 spec:
   template:
     spec:

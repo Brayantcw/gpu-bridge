@@ -1,0 +1,29 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gpu-bridge-control-egress
+  namespace: gpu-bridge-system
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+    ports:
+    - {protocol: UDP, port: 53}
+    - {protocol: TCP, port: 53}
+  # Replace documentation addresses with approved destinations before install.
+  - to:
+    - ipBlock: {cidr: 192.0.2.1/32} # Kubernetes API
+    ports:
+    - {protocol: TCP, port: 443}
+    - {protocol: TCP, port: 6443}
+  - to:
+    - ipBlock: {cidr: 192.0.2.2/32} # Transparent provider egress gateway
+    ports:
+    - {protocol: TCP, port: 443}

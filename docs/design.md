@@ -9,6 +9,7 @@ resources and writes to their status subresource.
 | Phase | Meaning |
 | --- | --- |
 | Pending | Waiting for policy checks or capacity. Report the reason. |
+| Reserved | Capacity and workload snapshot are durable; no GPU request sent yet. |
 | Submitting | Capacity is reserved. A remote call may already exist. |
 | Submitted | The provider returned a call ID. Execution may still be queued. |
 | Running | The workload has reported that it started. |
@@ -36,10 +37,18 @@ Kubernetes API. Make the job spec immutable; use a new job for a new run.
    Release capacity once, record usage and remove the finalizer after
    confirmation. Reconcile abandoned reservations after a restart.
 
+Admission is event-driven and serial per namespace, with four workers. Execution
+uses a distinct eight-worker queue keyed by individual jobs. Provider polling
+does not require listing other jobs. The scheduler still lists the namespace
+on admission events, including retained history. `provider.Backend` defines
+launch, poll and cancel; `Recoverable` adds authoritative UID lookup and cleanup.
+The fake backend supports both. The Modal backend verifies training inputs
+using a separate CPU function before recording GPU submission intent.
+
 **Crash window:** a remote submission can succeed before the controller
 saves its ID. A Kubernetes UID alone cannot guarantee exactly-once execution.
-The fake provider should support lookup by UID. For Modal, verify the
-available recovery semantics first. If the outcome is ambiguous, mark the
+The controller journals known Modal IDs separately and retries status conflicts
+against the same UID. If both writes are lost, mark the
 job `Unknown`, keep its reservation and require reconciliation rather than
 risk paying for a duplicate.
 
@@ -47,7 +56,8 @@ risk paying for a duplicate.
 
 The tenant can create, read and delete jobs in its own namespace. Only the
 platform team can edit quotas, catalog entries and provider configuration.
-Only the controller writes status. The provider credentials stay in the
+Only the controller and designated recovery/billing operators write status.
+The provider credentials stay in the
 controller namespace, never in a job spec or a tenant pod.
 
 The catalog uses cluster-scoped `GPUWorkload` resources. Job admission

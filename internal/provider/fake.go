@@ -8,18 +8,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-
-	api "brayanto.dev/gpu-bridge/api/v1alpha1"
 )
-
-type Execution struct {
-	ID       string
-	Started  time.Time
-	Phase    string
-	Reason   string
-	Result   *api.BenchmarkResult
-	Training *api.TrainingResult
-}
 
 // Fake stores one execution per UID independently of the controller's status writes.
 type Fake struct {

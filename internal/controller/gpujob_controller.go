@@ -2,49 +2,62 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"slices"
 	"strings"
 	"time"
 
-	"k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apimachinery/pkg/api/meta"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	kerrors "k8s.io/apimachinery/pkg/api/errors"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/controller"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
+	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	api "brayanto.dev/gpu-bridge/api/v1alpha1"
-	"brayanto.dev/gpu-bridge/internal/mnist"
+	"brayanto.dev/gpu-bridge/internal/observability"
 	"brayanto.dev/gpu-bridge/internal/provider"
 )
 
 const (
-	fakeName   = "fake"
-	finalizer  = "bridge.brayanto.dev/execution"
-	cancelling = "Cancelling"
+	fakeName      = "fake"
+	modalName     = "modal"
+	finalizer     = "bridge.brayanto.dev/execution"
+	reservedPhase = "Reserved"
+	submitting    = "Submitting"
+	pending       = "Pending"
+	unknown       = "Unknown"
+	cancelling    = "Cancelling"
+	cancelled     = "Cancelled"
 )
-
-type ModalExecutor interface {
-	Submit(context.Context, api.ModalTarget, *mnist.Request) (provider.Execution, error)
-	Inspect(context.Context, string, string) (provider.Execution, error)
-	Cancel(context.Context, string) error
-}
-
-type Provider interface {
-	Submit(context.Context, string) (provider.Execution, error)
-	Inspect(context.Context, string) (provider.Execution, error)
-	Cancel(context.Context, string) error
-	Lookup(context.Context, string) (provider.Execution, error)
-	Forget(context.Context, string) error
-}
 
 type GPUJobReconciler struct {
 	client.Client
-	Provider Provider
-	Modal    ModalExecutor
-	Now      func() time.Time
+	LedgerNamespace string
+	PaidNamespaces  map[string]bool
+	Provider        provider.Backend
+	Modal           provider.Backend
+	Now             func() time.Time
+}
+
+func (r *GPUJobReconciler) paidNamespace(ns string) bool {
+	if len(r.PaidNamespaces) == 0 {
+		return ns == "gpu-bridge-trial"
+	}
+	return r.PaidNamespaces[ns]
+}
+
+func (r *GPUJobReconciler) backend(name string) provider.Backend {
+	switch name {
+	case fakeName:
+		return r.Provider
+	case modalName:
+		return r.Modal
+	default:
+		return nil
+	}
 }
 
 // +kubebuilder:rbac:groups=bridge.brayanto.dev,resources=gpujobs,verbs=get;list;watch;update
@@ -55,18 +68,29 @@ type GPUJobReconciler struct {
 // +kubebuilder:rbac:groups=bridge.brayanto.dev,resources=gpujobs/status;gpuquotas/status,verbs=get;update
 
 func (r *GPUJobReconciler) SetupWithManager(mgr ctrl.Manager) error {
-	// Both watches enqueue the same key so the workqueue serializes each namespace.
+	// Admission serializes quota changes per namespace. Remote polling never
+	// occupies the admission worker or requires a scan of completed jobs.
 	queue := handler.EnqueueRequestsFromMapFunc(func(_ context.Context, obj client.Object) []ctrl.Request {
 		return []ctrl.Request{{NamespacedName: client.ObjectKey{Namespace: obj.GetNamespace(), Name: "default"}}}
 	})
-	return ctrl.NewControllerManagedBy(mgr).Named("gpujob").
-		Watches(&api.GPUJob{}, queue).Watches(&api.GPUQuota{}, queue).Complete(r)
+	if err := ctrl.NewControllerManagedBy(mgr).Named("gpujob-admission").
+		WithOptions(controller.Options{MaxConcurrentReconciles: 4}).
+		Watches(&api.GPUJob{}, queue).Watches(&api.GPUQuota{}, queue).Complete(r); err != nil {
+		return err
+	}
+	return ctrl.NewControllerManagedBy(mgr).Named("gpujob-execution").
+		WithOptions(controller.Options{MaxConcurrentReconciles: 8}).
+		For(&api.GPUJob{}).Complete(reconcile.Func(r.execution))
+}
+
+func active(j *api.GPUJob) bool {
+	return j.Status.FinishedAt == nil && j.Status.Phase != "" && j.Status.Phase != pending
 }
 
 func (r *GPUJobReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	q := &api.GPUQuota{}
 	if err := r.Get(ctx, req.NamespacedName, q); err != nil {
-		if !errors.IsNotFound(err) {
+		if !kerrors.IsNotFound(err) {
 			return ctrl.Result{}, err
 		}
 		q = nil
@@ -75,227 +99,155 @@ func (r *GPUJobReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	if err := r.List(ctx, &jobs, client.InNamespace(req.Namespace)); err != nil {
 		return ctrl.Result{}, err
 	}
-	slices.SortFunc(jobs.Items, func(a, b api.GPUJob) int {
+	defer observability.Snapshot(req.Namespace, jobs.Items, q)
+	reserved := make(map[string]string)
+	var waiting []*api.GPUJob
+	for i := range jobs.Items {
+		j := &jobs.Items[i]
+		if active(j) {
+			reserved[string(j.UID)] = j.Name
+		} else if j.Status.FinishedAt == nil && j.DeletionTimestamp.IsZero() {
+			waiting = append(waiting, j)
+		}
+	}
+	if q != nil {
+		before := q.DeepCopy()
+		q.Status.Reservations = reserved
+		if err := r.syncLedger(ctx, q); err != nil {
+			return ctrl.Result{}, err
+		}
+		if !maps.Equal(before.Status.Reservations, reserved) || !sameBudget(before, q) {
+			if err := r.Status().Update(ctx, q); err != nil {
+				return ctrl.Result{}, err
+			}
+		}
+	}
+	slices.SortFunc(waiting, func(a, b *api.GPUJob) int {
 		if d := a.CreationTimestamp.Compare(b.CreationTimestamp.Time); d != 0 {
 			return d
 		}
 		return strings.Compare(a.Name, b.Name)
 	})
-	reserved := make(map[string]string)
-	for i := range jobs.Items {
-		j := &jobs.Items[i]
-		if active(j) {
-			reserved[string(j.UID)] = j.Name
-			if err := r.monitor(ctx, j); err != nil {
-				return ctrl.Result{}, err
-			}
-		}
-		if !active(j) && (j.Status.FinishedAt != nil || !j.DeletionTimestamp.IsZero()) {
-			if err := r.cleanup(ctx, j); err != nil {
-				return ctrl.Result{}, err
-			}
-			delete(reserved, string(j.UID))
-		}
+	if q != nil && q.Spec.QueuePolicy == "RoundRobin" {
+		waiting = roundRobin(waiting, q.Status.LastWorkload)
 	}
-	if q != nil && !maps.Equal(reserved, q.Status.Reservations) {
-		q.Status.Reservations = reserved
-		if err := r.Status().Update(ctx, q); err != nil {
-			return ctrl.Result{}, err
-		}
-	}
-	for i := range jobs.Items {
-		j := &jobs.Items[i]
-		if active(j) || j.Status.FinishedAt != nil || !j.DeletionTimestamp.IsZero() {
+	catalog := map[string]*api.GPUWorkload{}
+	var failures []error
+	for _, j := range waiting {
+		if q != nil && len(q.Status.Reservations) >= int(q.Spec.MaxConcurrentGPUs) {
+			if err := r.status(ctx, j, pending, "WaitingForCapacity"); err != nil {
+				failures = append(failures, err)
+			}
 			continue
 		}
-		if err := r.admit(ctx, j, q); err != nil {
-			return ctrl.Result{}, err
+		if err := r.admit(ctx, j, q, catalog); err != nil {
+			// A failed quota write invalidates this snapshot, never allocate from it.
+			if kerrors.IsConflict(err) {
+				return ctrl.Result{}, err
+			}
+			failures = append(failures, err)
 		}
 	}
-	if len(reserved) > 0 || (q != nil && len(q.Status.Reservations) > 0) {
-		return ctrl.Result{RequeueAfter: time.Second}, nil
-	}
-	return ctrl.Result{}, nil
+	return ctrl.Result{}, errors.Join(failures...)
 }
 
-func active(j *api.GPUJob) bool {
-	return j.Status.FinishedAt == nil && j.Status.Phase != "" && j.Status.Phase != "Pending"
-}
-
-func (r *GPUJobReconciler) admit(ctx context.Context, j *api.GPUJob, q *api.GPUQuota) error {
+func (r *GPUJobReconciler) admit(ctx context.Context, j *api.GPUJob, q *api.GPUQuota, catalog map[string]*api.GPUWorkload) error {
 	if q == nil {
-		return r.status(ctx, j, "Failed", "MissingQuota")
+		return r.status(ctx, j, provider.Failed, "MissingQuota")
 	}
-	if !slices.Contains(q.Spec.AllowedWorkloads, j.Spec.WorkloadRef) {
-		return r.status(ctx, j, "Failed", "WorkloadDenied")
+	name := j.Spec.WorkloadRef
+	if !slices.Contains(q.Spec.AllowedWorkloads, name) {
+		return r.status(ctx, j, provider.Failed, "WorkloadDenied")
 	}
-	var workload api.GPUWorkload
-	if err := r.Get(ctx, client.ObjectKey{Name: j.Spec.WorkloadRef}, &workload); err != nil {
-		if errors.IsNotFound(err) {
-			return r.status(ctx, j, "Failed", "WorkloadNotFound")
+	w := catalog[name]
+	if w == nil {
+		w = &api.GPUWorkload{}
+		if err := r.Get(ctx, client.ObjectKey{Name: name}, w); err != nil {
+			if kerrors.IsNotFound(err) {
+				return r.status(ctx, j, provider.Failed, "WorkloadNotFound")
+			}
+			return err
 		}
-		return err
+		catalog[name] = w
 	}
-	paid := workload.Spec.Provider == modalName
-	cents := trialAllowance(workload.Spec.MaxTimeoutSeconds)
-	j.Status.Provider = workload.Spec.Provider
+	paid := w.Spec.Provider == modalName
 	switch {
-	case !workload.DeletionTimestamp.IsZero() || (!paid && workload.Spec.Provider != fakeName):
-		return r.status(ctx, j, "Failed", "WorkloadUnavailable")
-	case j.Spec.TimeoutSeconds > workload.Spec.MaxTimeoutSeconds:
-		return r.status(ctx, j, "Failed", "TimeoutExceeded")
-	case paid && (r.Modal == nil || j.Namespace != "gpu-bridge-trial"):
-		return r.status(ctx, j, "Failed", "ModalDisabled")
-	case paid && (workload.Spec.Modal == nil || workload.Spec.GPUType != "T4" || q.Spec.MaxConcurrentGPUs != 1):
-		return r.status(ctx, j, "Failed", "InvalidTrialPolicy")
+	case !w.DeletionTimestamp.IsZero() || (!paid && w.Spec.Provider != fakeName):
+		return r.status(ctx, j, provider.Failed, "WorkloadUnavailable")
+	case j.Spec.TimeoutSeconds > w.Spec.MaxTimeoutSeconds:
+		return r.status(ctx, j, provider.Failed, "TimeoutExceeded")
+	case paid && (r.Modal == nil || !r.paidNamespace(j.Namespace)):
+		return r.status(ctx, j, provider.Failed, "ModalDisabled")
+	case paid && len(r.PaidNamespaces) > 0 && (w.Spec.Modal == nil || w.Spec.Modal.Version == 0):
+		return r.status(ctx, j, provider.Failed, "UnpinnedRelease")
+	case paid && (w.Spec.Modal == nil || w.Spec.GPUType != "T4" || q.Spec.MaxConcurrentGPUs != 1):
+		return r.status(ctx, j, provider.Failed, "InvalidTrialPolicy")
 	}
-	training := paid && workload.Spec.Modal.ResultFormat == mnist.Format
-	reason, err := r.validateDataset(ctx, j, training)
-	if err != nil {
-		return err
-	}
-	if reason != "" {
-		return r.status(ctx, j, "Failed", reason)
-	}
-
-	switch {
-	case len(q.Status.Reservations) >= int(q.Spec.MaxConcurrentGPUs):
-		return r.status(ctx, j, "Pending", "WaitingForCapacity")
-	case paid && !reserveTrial(q, string(j.UID), r.Now(), cents):
-		return r.status(ctx, j, "Failed", "BudgetExceeded")
-	}
+	// A metadata update replaces the in-memory status. Capture the resolved
+	// inputs only after the finalizer is persisted.
 	if controllerutil.AddFinalizer(j, finalizer) {
 		if err := r.Update(ctx, j); err != nil {
 			return err
 		}
 	}
+	j.Status.Provider = w.Spec.Provider
+	j.Status.ResolvedWorkload = w.Spec.DeepCopy()
+	reason, err := r.resolveTraining(ctx, j)
+	if err != nil {
+		return err
+	}
+	if reason != "" {
+		return r.status(ctx, j, provider.Failed, reason)
+	}
+	if paid {
+		cents := trialAllowance(w.Spec.MaxTimeoutSeconds)
+		if !reserveTrial(q.DeepCopy(), string(j.UID), r.Now(), cents) {
+			return r.status(ctx, j, provider.Failed, "BudgetExceeded")
+		}
+		j.Status.ReservedUSDCents = cents
+	}
 	if q.Status.Reservations == nil {
 		q.Status.Reservations = make(map[string]string)
 	}
 	q.Status.Reservations[string(j.UID)] = j.Name
+	if q.Spec.QueuePolicy == "RoundRobin" {
+		q.Status.LastWorkload = j.Spec.WorkloadRef
+	}
 	if err := r.Status().Update(ctx, q); err != nil {
 		return err
 	}
-	j.Status.Provider = workload.Spec.Provider
-	j.Status.ResolvedWorkload = &workload.Spec
-	if training {
-		j.Status.DatasetSHA256 = mnist.Digest
-		j.Status.ArtifactVolume = mnist.ModelVolume
-		j.Status.ArtifactPath = "/" + string(j.UID)
-	}
-	if paid {
-		j.Status.ReservedUSDCents = cents
-		t := metav1.NewTime(r.Now())
-		j.Status.SubmittedAt = &t
-	}
-	if err := r.status(ctx, j, "Submitting", "Reserved"); err != nil {
-		return err
-	}
-	if paid {
-		return r.submitModal(ctx, j)
-	}
-	return r.monitor(ctx, j)
+
+	return r.status(ctx, j, reservedPhase, "CapacityReserved")
 }
 
-func (r *GPUJobReconciler) validateDataset(ctx context.Context, j *api.GPUJob, training bool) (string, error) {
-	if training != (j.Spec.Training != nil) {
-		return "InvalidTrainingSpec", nil
-	}
-	if !training {
-		return "", nil
-	}
-	var dataset api.GPUDataset
-	key := client.ObjectKey{Namespace: j.Namespace, Name: j.Spec.Training.DatasetRef}
-	if err := r.Get(ctx, key, &dataset); err != nil {
-		if errors.IsNotFound(err) {
-			return "DatasetNotFound", nil
+// Rotate between workload queues while preserving FIFO within each one.
+func roundRobin(waiting []*api.GPUJob, last string) []*api.GPUJob {
+	groups := make(map[string][]*api.GPUJob)
+	var names []string
+	for _, job := range waiting {
+		name := job.Spec.WorkloadRef
+		if _, exists := groups[name]; !exists {
+			names = append(names, name)
 		}
-		return "", err
+		groups[name] = append(groups[name], job)
 	}
-	if !dataset.DeletionTimestamp.IsZero() || dataset.Spec.Volume != mnist.DataVolume || dataset.Spec.SHA256 != mnist.Digest {
-		return "DatasetMismatch", nil
+	slices.Sort(names)
+	first, _ := slices.BinarySearch(names, last)
+	if first < len(names) && names[first] == last {
+		first++
 	}
-	return "", nil
-}
-
-func (r *GPUJobReconciler) monitor(ctx context.Context, j *api.GPUJob) error {
-	if j.Status.Provider == modalName {
-		return r.monitorModal(ctx, j)
-	}
-	j.Status.Provider = fakeName
-	var ex provider.Execution
-	var err error
-	deleting := !j.DeletionTimestamp.IsZero()
-	if j.Status.ProviderCallID == "" {
-		ex, err = r.Provider.Lookup(ctx, string(j.UID))
-		if errors.IsNotFound(err) {
-			if deleting {
-				return r.status(ctx, j, "Cancelled", "DeletedBeforeSubmission")
+	names = append(names[first:], names[:first]...)
+	order := make([]*api.GPUJob, 0, len(waiting))
+	for len(names) > 0 {
+		next := names[:0]
+		for _, name := range names {
+			order = append(order, groups[name][0])
+			groups[name] = groups[name][1:]
+			if len(groups[name]) > 0 {
+				next = append(next, name)
 			}
-			ex, err = r.Provider.Submit(ctx, string(j.UID))
 		}
-	} else {
-		ex, err = r.Provider.Inspect(ctx, j.Status.ProviderCallID)
+		names = next
 	}
-	if errors.IsNotFound(err) {
-		return r.status(ctx, j, "Unknown", "ExecutionMissing")
-	}
-	if err != nil {
-		return err
-	}
-	j.Status.ProviderCallID = ex.ID
-	start := metav1.NewTime(ex.Started)
-	j.Status.StartedAt = &start
-	switch ex.Phase {
-	case "Succeeded":
-		return r.status(ctx, j, "Succeeded", "Completed")
-	case "Cancelled":
-		if deleting {
-			return r.status(ctx, j, "Cancelled", "Deleted")
-		}
-		return r.status(ctx, j, "Failed", "DeadlineExceeded")
-	}
-	if deleting || j.Status.Phase == cancelling || !r.Now().Before(ex.Started.Add(time.Duration(j.Spec.TimeoutSeconds)*time.Second)) {
-		if err := r.Provider.Cancel(ctx, ex.ID); err != nil {
-			return err
-		}
-		return r.status(ctx, j, cancelling, "WaitingForStop")
-	}
-	return r.status(ctx, j, "Running", "ExecutionStarted")
-}
-
-func (r *GPUJobReconciler) cleanup(ctx context.Context, j *api.GPUJob) error {
-	if !controllerutil.ContainsFinalizer(j, finalizer) {
-		return nil
-	}
-	if j.Status.ProviderCallID != "" && j.Status.Provider == fakeName {
-		if err := r.Provider.Forget(ctx, j.Status.ProviderCallID); err != nil {
-			return err
-		}
-	}
-	controllerutil.RemoveFinalizer(j, finalizer)
-	return r.Update(ctx, j)
-}
-
-func (r *GPUJobReconciler) status(ctx context.Context, j *api.GPUJob, phase, reason string) error {
-	if j.Status.Phase == phase && j.Status.Reason == reason {
-		return nil
-	}
-	j.Status.Phase, j.Status.Reason = phase, reason
-	done := metav1.ConditionFalse
-	switch phase {
-	case "Succeeded", "Failed", "Cancelled":
-		t := metav1.NewTime(r.Now())
-		j.Status.FinishedAt = &t
-		done = metav1.ConditionTrue
-	}
-	meta.SetStatusCondition(&j.Status.Conditions, metav1.Condition{
-		Type: "Finished", Status: done, Reason: reason, Message: phase, ObservedGeneration: j.Generation,
-	})
-	if err := r.Status().Update(ctx, j); err != nil {
-		return err
-	}
-	ctrl.LoggerFrom(ctx).Info("GPUJob phase changed", "job", client.ObjectKeyFromObject(j).String(),
-		"provider", j.Status.Provider, "callID", j.Status.ProviderCallID, "phase", phase, "reason", reason)
-	return nil
+	return order
 }

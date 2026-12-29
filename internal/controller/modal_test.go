@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"reflect"
 	"testing"
 	"time"
 
@@ -18,6 +19,32 @@ import (
 )
 
 const quotaName = "default"
+const testCall = "fc-test"
+
+// Drive both queues once without running informers in tests.
+func cycle(ctx context.Context, r *GPUJobReconciler, q *api.GPUQuota) error {
+	for _, fresh := range []bool{false, true} {
+		if fresh {
+			if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(q)}); err != nil {
+				return err
+			}
+		}
+		var jobs api.GPUJobList
+		if err := r.List(ctx, &jobs, client.InNamespace(q.Namespace)); err != nil {
+			return err
+		}
+		for i := range jobs.Items {
+			if fresh && jobs.Items[i].Status.Phase != reservedPhase {
+				continue
+			}
+			req := ctrl.Request{NamespacedName: client.ObjectKeyFromObject(&jobs.Items[i])}
+			if _, err := r.execution(ctx, req); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
 
 type trialStub struct {
 	request   *mnist.Request
@@ -42,17 +69,17 @@ func TestLongTrialBudget(t *testing.T) {
 	}
 }
 
-func (s *trialStub) Submit(_ context.Context, target api.ModalTarget, request *mnist.Request) (provider.Execution, error) {
-	s.request = request
-	s.target = target
+func (s *trialStub) Launch(_ context.Context, j *api.GPUJob) (provider.Execution, error) {
+	s.request = provider.TrainingRequest(j)
+	s.target = *j.Status.ResolvedWorkload.Modal
 	s.calls++
 	if s.ambiguous {
 		return provider.Execution{}, context.DeadlineExceeded
 	}
-	return provider.Execution{ID: "fc-test", Phase: provider.Submitted}, nil
+	return provider.Execution{ID: testCall, Phase: provider.Submitted}, nil
 }
 
-func (*trialStub) Inspect(context.Context, string, string) (provider.Execution, error) {
+func (*trialStub) Poll(context.Context, *api.GPUJob) (provider.Execution, error) {
 	return provider.Execution{Phase: provider.Succeeded}, nil
 }
 
@@ -88,7 +115,7 @@ func TestTrainingAdmission(t *testing.T) {
 		if err := c.Create(ctx, job); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(q)}); err != nil {
+		if err := cycle(ctx, &r, q); err != nil {
 			t.Fatal(err)
 		}
 		if err := c.Get(ctx, client.ObjectKeyFromObject(job), job); err != nil {
@@ -99,7 +126,7 @@ func TestTrainingAdmission(t *testing.T) {
 		}
 	}
 	want := mnist.Request{Run: digits, SHA256: mnist.Digest, Epochs: 3}
-	if stub.calls != 1 || stub.request == nil || *stub.request != want {
+	if stub.calls != 1 || !reflect.DeepEqual(stub.request, &want) {
 		t.Fatalf("unexpected training calls: %+v", stub)
 	}
 }
@@ -124,9 +151,10 @@ func TestTrialAdmission(t *testing.T) {
 		now := time.Date(2026, 12, 31, 23, 59, 0, 0, time.UTC)
 		run := func() {
 			r := GPUJobReconciler{Client: c, Modal: stub, Now: func() time.Time { return now }}
-			if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(q)}); err != nil {
+			if err := cycle(ctx, &r, q); err != nil {
 				t.Fatal(err)
 			}
+
 			if err := c.Get(ctx, client.ObjectKeyFromObject(j), j); err != nil {
 				t.Fatal(err)
 			}

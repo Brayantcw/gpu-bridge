@@ -1,0 +1,39 @@
+# Example IdP groups. Use unique groups for each dedicated tenant namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gpu-bridge-submitter
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: gpu-bridge-submitter
+subjects:
+- kind: Group
+  apiGroup: rbac.authorization.k8s.io
+  name: gpu-bridge:team-research:submitters
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gpu-bridge-log-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: gpu-bridge-log-reader
+subjects:
+- kind: Group
+  apiGroup: rbac.authorization.k8s.io
+  name: gpu-bridge:team-research:log-readers
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gpu-bridge-provisioner
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: gpu-bridge-provisioner
+subjects:
+- kind: Group
+  apiGroup: rbac.authorization.k8s.io
+  name: gpu-bridge:platform:provisioners

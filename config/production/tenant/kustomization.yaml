@@ -1,0 +1,5 @@
+namespace: team-research
+resources:
+- ../../tenants
+- ../../logs
+- access.yaml

@@ -45,6 +45,9 @@ spec:
           spec:
             description: GPUDatasetSpec identifies an uploaded archive stored at /<sha256>.npz.
             properties:
+              fileName:
+                pattern: ^[a-zA-Z0-9][a-zA-Z0-9._-]{0,199}$
+                type: string
               sha256:
                 pattern: ^[0-9a-f]{64}$
                 type: string

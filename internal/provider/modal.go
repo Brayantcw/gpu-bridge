@@ -23,10 +23,35 @@ type Modal struct {
 	Client *modal.Client
 }
 
+// VerifyInputs calls a CPU-only function in the same release, before spawning
+// the GPU function. A failed preflight never authorizes execution.
+func (m Modal) VerifyInputs(ctx context.Context, j *api.GPUJob) error {
+	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+	target := j.Status.ResolvedWorkload.Modal
+	fn, err := m.Client.Functions.FromName(ctx, target.App, "verify_inputs", &modal.FunctionFromNameParams{Version: int(target.Version)})
+	if err != nil {
+		return err
+	}
+	raw, err := json.Marshal(TrainingRequest(j))
+	if err != nil {
+		return err
+	}
+	result, err := fn.Remote(ctx, []any{string(raw)}, nil)
+	if err != nil {
+		return err
+	}
+	if result != "verified" {
+		return errors.New("input validation unavailable")
+	}
+	return nil
+}
+
 func (m Modal) Submit(ctx context.Context, target api.ModalTarget, request *mnist.Request) (Execution, error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	fn, err := m.Client.Functions.FromName(ctx, target.App, target.Function, nil)
+	fn, err := m.Client.Functions.FromName(ctx, target.App, target.Function,
+		&modal.FunctionFromNameParams{Version: int(target.Version)})
 	if err != nil {
 		// Lookup failed before any invocation was attempted.
 		return Execution{Phase: Failed, Reason: "FunctionLookupFailed"}, nil
@@ -55,8 +80,8 @@ func (m Modal) Inspect(ctx context.Context, id, format string) (Execution, error
 	}
 	zero := time.Duration(0)
 	value, err := call.Get(ctx, &modal.FunctionCallGetParams{Timeout: &zero})
-	if err == nil && format == mnist.Format {
-		result := mnist.Parse(value)
+	if err == nil && (format == mnist.Format || format == mnist.Reviewed) {
+		result := mnist.ParseReport(value, format)
 		if result == nil {
 			return Execution{Phase: Failed, Reason: "InvalidTrainingResult"}, nil
 		}

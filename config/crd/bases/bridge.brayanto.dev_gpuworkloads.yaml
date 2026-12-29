@@ -50,6 +50,8 @@ spec:
             type: object
           spec:
             properties:
+              disableLogRelay:
+                type: boolean
               gpuType:
                 enum:
                 - A10
@@ -75,7 +77,38 @@ spec:
                     - matmul
                     - discard
                     - mnist
+                    - training
                     type: string
+                  training:
+                    description: TrainingPolicy binds an approved package to a specific
+                      dataset and separate output volume.
+                    properties:
+                      allowedParameters:
+                        items:
+                          type: string
+                        type: array
+                      dataVolume:
+                        pattern: ^[a-z0-9][a-z0-9-]{0,62}$
+                        type: string
+                      datasetSHA256:
+                        pattern: ^[0-9a-f]{64}$
+                        type: string
+                      modelVolume:
+                        pattern: ^[a-z0-9][a-z0-9-]{0,62}$
+                        type: string
+                      packageSHA256:
+                        pattern: ^[0-9a-f]{64}$
+                        type: string
+                    required:
+                    - dataVolume
+                    - datasetSHA256
+                    - modelVolume
+                    - packageSHA256
+                    type: object
+                  version:
+                    format: int32
+                    minimum: 1
+                    type: integer
                 required:
                 - app
                 - function
