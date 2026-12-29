@@ -1,18 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
-     width="288" height="288" viewBox="-3 -11 54 54" shape-rendering="crispEdges" role="img">
-  <title>GPUBridge — a winking mint graphics card with a cooling fan and gold contacts</title>
+     width="432" height="216" viewBox="-2 -2 72 36" shape-rendering="crispEdges" role="img">
+  <title>GPUBridge — a winking dual-fan graphics card</title>
   <g id="gpu" fill="#0b112d">
-    <path d="M0 1h6v4h2V3h19V1h9v2h7v2h3v2h2v16h-2v2h-3v2h-6v4H17v-3h-1v3H8v-4H6v4H2V5H0z"/>
+    <path d="M0 1h6v4h2V3h39V1h9v2h7v2h3v2h2v16h-2v2h-3v2H45v4H17v-3h-1v3H8v-4H6v4H2V5H0z"/>
     <path fill="#a5dfff" d="M1 2h4v27H3V4H1z"/>
     <path fill="#52619e" d="M3 7h2v5H3zM3 14h2v4H3zM3 20h2v4H3z"/>
-    <path fill="#dc7648" d="M9 26h6v4H9zM18 26h18v4H18z"/>
-    <path fill="#ffcc68" d="M9 26h6v2H9zM18 26h18v2H18z"/>
+    <path fill="#dc7648" d="M9 26h6v4H9zM18 26h26v4H18z"/>
+    <path fill="#ffcc68" d="M9 26h6v2H9zM18 26h26v2H18z"/>
+    <path fill="#fff1ab" d="M37 27h1v3h-1zM40 27h1v3h-1zM43 27h1v3h-1z"/>
     <path fill="#fff1ab" d="M10 27h1v3h-1zM13 27h1v3h-1zM19 27h1v3h-1zM22 27h1v3h-1zM25 27h1v3h-1zM28 27h1v3h-1zM31 27h1v3h-1zM34 27h1v3h-1z"/>
-    <path fill="#12607b" d="M7 7h3V5h32v2h2v2h2v13h-2v2h-3v1H7z"/>
-    <path fill="#16b5a7" d="M7 7h3V5h32v2h2v2h2v11h-2v2h-3v1H7z"/>
-    <path fill="#58f5c5" d="M7 7h3V5h32v2h2v2h1v10h-2v2h-3v1H7z"/>
-    <path fill="#d5ffdf" d="M7 7h3V5h30v1H11v2H8v6H7z"/>
-    <path fill="#52619e" d="M28 2h2v2h-2zM31 2h1v2h-1zM33 2h2v2h-2z"/>
+    <path fill="#12607b" d="M7 7h3V5h52v2h2v2h2v13h-2v2h-3v1H7z"/>
+    <path fill="#16b5a7" d="M7 7h3V5h52v2h2v2h2v11h-2v2h-3v1H7z"/>
+    <path fill="#58f5c5" d="M7 7h3V5h52v2h2v2h1v10h-2v2h-3v1H7z"/>
+    <path fill="#d5ffdf" d="M7 7h3V5h50v1H11v2H8v6H7z"/>
+    <path fill="#52619e" d="M48 2h2v2h-2zM51 2h1v2h-1zM53 2h2v2h-2z"/>
     <path fill="#12818c" d="M24 7h2v2h-2zM22 20h2v2h-2zM7 19h1v2H7z"/>
     <g id="fan" transform="translate(35 14)">
       <path d="M-4-9h8v1h2v2h2v2h1v8H8v2H6v2H4v1h-8V8h-2V6h-2V4h-1v-8h1v-2h2v-2h2z"/>
@@ -28,6 +29,7 @@
       <path fill="#ffcc68" d="M-1-2h2v1h1v2H1v1h-2V1h-1v-2h1z"/>
       <path fill="#fff1ab" d="M-1-1h2v1h-2z"/>
     </g>
+    <use xlink:href="#fan" x="20"/>
     <path d="M9 9h14v1h1v10h-1v1H9v-1H8V10h1z"/>
     <path fill="#1a3053" d="M9 10h13v1h-5v1h-3v1h-4v2H9z"/>
     <path fill="#98ffdf" d="M11 12h3v5h-3zM18 13h3v1h1v2h-2v-1h-2v1h-1v-2h1zM14 17h1v1h2v-1h1v2h-1v1h-2v-1h-1z"/>
