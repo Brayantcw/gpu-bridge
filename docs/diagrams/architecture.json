@@ -1,0 +1,25 @@
+{
+  "direction": "right",
+  "nodes": [
+    {"id":"cluster","kind":"Cluster","label":"Kubernetes"},
+    {"id":"job","kind":"Client","label":"GPUJob","parent":"cluster"},
+    {"id":"quota","kind":"Queue","label":"GPUQuota","parent":"cluster"},
+    {"id":"workload","kind":"Service","label":"GPUWorkload","parent":"cluster"},
+    {"id":"dataset","kind":"Storage","label":"GPUDataset","parent":"cluster"},
+    {"id":"admit","kind":"Service","label":"Admission","parent":"cluster"},
+    {"id":"run","kind":"Service","label":"Execution","parent":"cluster"},
+    {"id":"fake","kind":"Tool","label":"Fake provider","parent":"cluster"},
+    {"id":"ledger","kind":"Database","label":"Usage ledger","parent":"cluster"},
+    {"id":"gpu","kind":"Function","label":"Modal / T4 GPU"}
+  ],
+  "edges": [
+    {"from":"quota","to":"admit"},
+    {"from":"job","to":"admit"},
+    {"from":"workload","to":"admit"},
+    {"from":"dataset","to":"admit"},
+    {"from":"admit","to":"run","label":"reserved job"},
+    {"from":"run","to":"fake","label":"simulate"},
+    {"from":"run","to":"ledger","label":"record"},
+    {"from":"run","to":"gpu","label":"gRPC / TLS :443"}
+  ]
+}

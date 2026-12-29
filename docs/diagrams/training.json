@@ -1,0 +1,26 @@
+{
+  "direction": "down",
+  "nodes": [
+    {"id":"data","kind":"Storage","label":"Dataset file"},
+    {"id":"code","kind":"Tool","label":"Python package"},
+    {"id":"job","kind":"Client","label":"GPUJob"},
+    {"id":"inputs","kind":"Storage","label":"Data volume"},
+    {"id":"release","kind":"Service","label":"Pinned release"},
+    {"id":"preflight","kind":"Function","label":"CPU preflight"},
+    {"id":"train","kind":"Function","label":"T4 training"},
+    {"id":"out","kind":"Storage","label":"Output volume"},
+    {"id":"cpu","kind":"Client","label":"Local inference"},
+    {"id":"resume","kind":"Function","label":"Resume job"}
+  ],
+  "edges": [
+    {"from":"data","to":"inputs","label":"upload once"},
+    {"from":"job","to":"preflight"},
+    {"from":"code","to":"release","label":"review + deploy"},
+    {"from":"inputs","to":"preflight","label":"checksum"},
+    {"from":"release","to":"preflight"},
+    {"from":"preflight","to":"train","label":"on success"},
+    {"from":"train","to":"out","label":"save by job UID"},
+    {"from":"out","to":"cpu","label":"verify + pull"},
+    {"from":"out","to":"resume","label":"checkpoint"}
+  ]
+}

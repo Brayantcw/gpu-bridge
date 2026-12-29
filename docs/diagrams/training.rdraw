@@ -1,0 +1,685 @@
+{
+  "shapes": [
+    {
+      "id": 1,
+      "kind": {
+        "Component": "Storage"
+      },
+      "pos": [
+        -328.0,
+        0.0
+      ],
+      "size": [
+        172.0,
+        70.0
+      ],
+      "label": "Dataset file",
+      "style": {
+        "stroke": [
+          63,
+          154,
+          63,
+          255
+        ],
+        "fill": [
+          231,
+          242,
+          231,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 2,
+      "kind": {
+        "Component": "Tool"
+      },
+      "pos": [
+        -84.0,
+        0.0
+      ],
+      "size": [
+        190.0,
+        70.0
+      ],
+      "label": "Python package",
+      "style": {
+        "stroke": [
+          106,
+          90,
+          205,
+          255
+        ],
+        "fill": [
+          237,
+          235,
+          249,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 3,
+      "kind": {
+        "Component": "Client"
+      },
+      "pos": [
+        178.0,
+        0.0
+      ],
+      "size": [
+        150.0,
+        70.0
+      ],
+      "label": "GPUJob",
+      "style": {
+        "stroke": [
+          91,
+          107,
+          127,
+          255
+        ],
+        "fill": [
+          235,
+          237,
+          239,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 4,
+      "kind": {
+        "Component": "Storage"
+      },
+      "pos": [
+        -212.5,
+        214.0
+      ],
+      "size": [
+        163.0,
+        70.0
+      ],
+      "label": "Data volume",
+      "style": {
+        "stroke": [
+          63,
+          154,
+          63,
+          255
+        ],
+        "fill": [
+          231,
+          242,
+          231,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 5,
+      "kind": {
+        "Component": "Service"
+      },
+      "pos": [
+        22.5,
+        214.0
+      ],
+      "size": [
+        190.0,
+        70.0
+      ],
+      "label": "Pinned release",
+      "style": {
+        "stroke": [
+          47,
+          111,
+          214,
+          255
+        ],
+        "fill": [
+          230,
+          237,
+          250,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 6,
+      "kind": {
+        "Component": "Function"
+      },
+      "pos": [
+        -90.5,
+        428.0
+      ],
+      "size": [
+        181.0,
+        70.0
+      ],
+      "label": "CPU preflight",
+      "style": {
+        "stroke": [
+          224,
+          122,
+          31,
+          255
+        ],
+        "fill": [
+          251,
+          239,
+          228,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 7,
+      "kind": {
+        "Component": "Function"
+      },
+      "pos": [
+        -81.5,
+        642.0
+      ],
+      "size": [
+        163.0,
+        70.0
+      ],
+      "label": "T4 training",
+      "style": {
+        "stroke": [
+          224,
+          122,
+          31,
+          255
+        ],
+        "fill": [
+          251,
+          239,
+          228,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 8,
+      "kind": {
+        "Component": "Storage"
+      },
+      "pos": [
+        -90.5,
+        856.0
+      ],
+      "size": [
+        181.0,
+        70.0
+      ],
+      "label": "Output volume",
+      "style": {
+        "stroke": [
+          63,
+          154,
+          63,
+          255
+        ],
+        "fill": [
+          231,
+          242,
+          231,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 9,
+      "kind": {
+        "Component": "Client"
+      },
+      "pos": [
+        -212.5,
+        1070.0
+      ],
+      "size": [
+        199.0,
+        70.0
+      ],
+      "label": "Local inference",
+      "style": {
+        "stroke": [
+          91,
+          107,
+          127,
+          255
+        ],
+        "fill": [
+          235,
+          237,
+          239,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 10,
+      "kind": {
+        "Component": "Function"
+      },
+      "pos": [
+        58.5,
+        1070.0
+      ],
+      "size": [
+        154.0,
+        70.0
+      ],
+      "label": "Resume job",
+      "style": {
+        "stroke": [
+          224,
+          122,
+          31,
+          255
+        ],
+        "fill": [
+          251,
+          239,
+          228,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    }
+  ],
+  "arrows": [
+    {
+      "id": 11,
+      "from": {
+        "Shape": 1
+      },
+      "to": {
+        "Shape": 4
+      },
+      "label": "upload once",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 12,
+      "from": {
+        "Shape": 3
+      },
+      "to": {
+        "Shape": 6
+      },
+      "label": "",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 13,
+      "from": {
+        "Shape": 2
+      },
+      "to": {
+        "Shape": 5
+      },
+      "label": "review + deploy",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 14,
+      "from": {
+        "Shape": 4
+      },
+      "to": {
+        "Shape": 6
+      },
+      "label": "checksum",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 15,
+      "from": {
+        "Shape": 5
+      },
+      "to": {
+        "Shape": 6
+      },
+      "label": "",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 16,
+      "from": {
+        "Shape": 6
+      },
+      "to": {
+        "Shape": 7
+      },
+      "label": "on success",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 17,
+      "from": {
+        "Shape": 7
+      },
+      "to": {
+        "Shape": 8
+      },
+      "label": "save by job UID",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 18,
+      "from": {
+        "Shape": 8
+      },
+      "to": {
+        "Shape": 9
+      },
+      "label": "verify + pull",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 19,
+      "from": {
+        "Shape": 8
+      },
+      "to": {
+        "Shape": 10
+      },
+      "label": "checkpoint",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    }
+  ],
+  "next_id": 19,
+  "assets": {}
+}

@@ -1,0 +1,472 @@
+{
+  "shapes": [
+    {
+      "id": 1,
+      "kind": {
+        "Component": "ApiGateway"
+      },
+      "pos": [
+        -226.0,
+        0.0
+      ],
+      "size": [
+        181.0,
+        70.0
+      ],
+      "label": "GPUJob status",
+      "style": {
+        "stroke": [
+          79,
+          70,
+          229,
+          255
+        ],
+        "fill": [
+          233,
+          232,
+          251,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 2,
+      "kind": {
+        "Component": "Storage"
+      },
+      "pos": [
+        27.0,
+        0.0
+      ],
+      "size": [
+        199.0,
+        70.0
+      ],
+      "label": "Modal call logs",
+      "style": {
+        "stroke": [
+          63,
+          154,
+          63,
+          255
+        ],
+        "fill": [
+          231,
+          242,
+          231,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 3,
+      "kind": {
+        "Component": "Service"
+      },
+      "pos": [
+        -235.0,
+        214.0
+      ],
+      "size": [
+        190.0,
+        70.0
+      ],
+      "label": "Log controller",
+      "style": {
+        "stroke": [
+          47,
+          111,
+          214,
+          255
+        ],
+        "fill": [
+          230,
+          237,
+          250,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 4,
+      "kind": {
+        "Component": "Service"
+      },
+      "pos": [
+        -203.5,
+        428.0
+      ],
+      "size": [
+        181.0,
+        70.0
+      ],
+      "label": "CPU relay pod",
+      "style": {
+        "stroke": [
+          47,
+          111,
+          214,
+          255
+        ],
+        "fill": [
+          230,
+          237,
+          250,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 5,
+      "kind": {
+        "Component": "Database"
+      },
+      "pos": [
+        49.5,
+        428.0
+      ],
+      "size": [
+        154.0,
+        70.0
+      ],
+      "label": "Prometheus",
+      "style": {
+        "stroke": [
+          46,
+          139,
+          87,
+          255
+        ],
+        "fill": [
+          229,
+          241,
+          234,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 6,
+      "kind": {
+        "Component": "Client"
+      },
+      "pos": [
+        -86.0,
+        642.0
+      ],
+      "size": [
+        172.0,
+        70.0
+      ],
+      "label": "kubectl logs",
+      "style": {
+        "stroke": [
+          91,
+          107,
+          127,
+          255
+        ],
+        "fill": [
+          235,
+          237,
+          239,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 7,
+      "kind": {
+        "Component": "Client"
+      },
+      "pos": [
+        27.0,
+        214.0
+      ],
+      "size": [
+        208.0,
+        70.0
+      ],
+      "label": "kubectl gpu logs",
+      "style": {
+        "stroke": [
+          91,
+          107,
+          127,
+          255
+        ],
+        "fill": [
+          235,
+          237,
+          239,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    }
+  ],
+  "arrows": [
+    {
+      "id": 8,
+      "from": {
+        "Shape": 2
+      },
+      "to": {
+        "Shape": 3
+      },
+      "label": "stdout / stderr",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 9,
+      "from": {
+        "Shape": 1
+      },
+      "to": {
+        "Shape": 3
+      },
+      "label": "call ID",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 10,
+      "from": {
+        "Shape": 3
+      },
+      "to": {
+        "Shape": 4
+      },
+      "label": "attach",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 11,
+      "from": {
+        "Shape": 3
+      },
+      "to": {
+        "Shape": 5
+      },
+      "label": "GPU samples",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 12,
+      "from": {
+        "Shape": 4
+      },
+      "to": {
+        "Shape": 6
+      },
+      "label": "pod output",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 13,
+      "from": {
+        "Shape": 2
+      },
+      "to": {
+        "Shape": 7
+      },
+      "label": "direct access",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    }
+  ],
+  "next_id": 13,
+  "assets": {}
+}

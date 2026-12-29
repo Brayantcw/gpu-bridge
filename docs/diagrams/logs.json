@@ -1,0 +1,20 @@
+{
+  "direction": "down",
+  "nodes": [
+    {"id":"status","kind":"ApiGateway","label":"GPUJob status"},
+    {"id":"logs","kind":"Storage","label":"Modal call logs"},
+    {"id":"controller","kind":"Service","label":"Log controller"},
+    {"id":"pod","kind":"Service","label":"CPU relay pod"},
+    {"id":"metrics","kind":"Database","label":"Prometheus"},
+    {"id":"kubectl","kind":"Client","label":"kubectl logs"},
+    {"id":"plugin","kind":"Client","label":"kubectl gpu logs"}
+  ],
+  "edges": [
+    {"from":"logs","to":"controller","label":"stdout / stderr"},
+    {"from":"status","to":"controller","label":"call ID"},
+    {"from":"controller","to":"pod","label":"attach"},
+    {"from":"controller","to":"metrics","label":"GPU samples"},
+    {"from":"pod","to":"kubectl","label":"pod output"},
+    {"from":"logs","to":"plugin","label":"direct access"}
+  ]
+}

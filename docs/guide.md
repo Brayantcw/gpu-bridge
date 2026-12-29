@@ -6,19 +6,9 @@ or [MNIST training](#train-mnist-and-run-local-inference).
 
 ## What runs where
 
-```mermaid
-flowchart LR
-    subgraph Local Kubernetes
-        User[kubectl] --> Job[GPUJob]
-        Job --> Controller[GPUBridge controller]
-        Policy[GPUQuota] --> Controller
-        Catalog[GPUWorkload] --> Controller
-        Data[GPUDataset] --> Controller
-        Controller -->|status| Job
-    end
-    Controller -->|submit, poll, cancel| Modal[Deployed Modal Function]
-    Modal --> GPU[Remote GPU]
-```
+[![Admission checks the job, quota, workload and optional dataset. Execution selects a provider and records paid usage.](diagrams/architecture.svg)](diagrams/architecture.rdraw)
+
+[Editable RustyDraw diagrams and source files](diagrams/README.md)
 
 Kubernetes owns the request. Modal runs the workload and allocates the GPU.
 The GPU never appears as a local device or as `nvidia.com/gpu` on a node.
@@ -78,6 +68,11 @@ does not deploy code or verify the actual hardware, timeout or retry settings:
 keep the deployed function within the same single-T4 trial limits.
 
 ## Remote Python logs
+
+<img src="diagrams/logs.svg" width="470" alt="The log controller uses the saved call ID to forward Modal logs to a CPU relay pod and GPU samples to Prometheus. The kubectl plugin can also read Modal logs directly.">
+
+Arrows show data flow. The controller initiates the connection to Modal.
+Prometheus is optional and scrapes the controller, not the GPU.
 
 ### Native Kubernetes logs
 

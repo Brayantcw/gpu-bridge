@@ -6,6 +6,12 @@ workload and dataset, target epoch count, optional string parameters and a
 prior job name. It cannot supply Python, dependencies, URLs, volume paths,
 commands or a checkpoint path. This is trusted code execution, **not a sandbox**.
 
+<img src="diagrams/training.svg" width="510" alt="Upload the dataset and deploy reviewed code once. Each job verifies inputs on CPU before T4 training, then saves artifacts for local inference or a later run.">
+
+The dataset stays on a read-only Modal volume. Each run writes to its own
+directory on the output volume. Resuming creates a new job; it does not
+overwrite the original checkpoints.
+
 ## 1. Prepare a release offline
 
 From the root of a trusted checkout with the current `kubectl-gpu` plugin

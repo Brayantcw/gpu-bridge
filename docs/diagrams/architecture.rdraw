@@ -1,0 +1,652 @@
+{
+  "shapes": [
+    {
+      "id": 1,
+      "kind": {
+        "Component": "Cluster"
+      },
+      "pos": [
+        0.0,
+        -300.0
+      ],
+      "size": [
+        1156.0,
+        600.0
+      ],
+      "label": "Kubernetes",
+      "style": {
+        "stroke": [
+          13,
+          148,
+          136,
+          255
+        ],
+        "fill": [
+          242,
+          249,
+          249,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": true,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 10,
+      "kind": {
+        "Component": "Function"
+      },
+      "pos": [
+        1300.0,
+        -35.0
+      ],
+      "size": [
+        190.0,
+        70.0
+      ],
+      "label": "Modal / T4 GPU",
+      "style": {
+        "stroke": [
+          224,
+          122,
+          31,
+          255
+        ],
+        "fill": [
+          251,
+          239,
+          228,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 2,
+      "kind": {
+        "Component": "Client"
+      },
+      "pos": [
+        46.5,
+        -236.0
+      ],
+      "size": [
+        150.0,
+        70.0
+      ],
+      "label": "GPUJob",
+      "style": {
+        "stroke": [
+          91,
+          107,
+          127,
+          255
+        ],
+        "fill": [
+          235,
+          237,
+          239,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 3,
+      "kind": {
+        "Component": "Queue"
+      },
+      "pos": [
+        46.5,
+        -94.0
+      ],
+      "size": [
+        150.0,
+        70.0
+      ],
+      "label": "GPUQuota",
+      "style": {
+        "stroke": [
+          194,
+          59,
+          128,
+          255
+        ],
+        "fill": [
+          247,
+          231,
+          239,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 4,
+      "kind": {
+        "Component": "Service"
+      },
+      "pos": [
+        40.0,
+        48.0
+      ],
+      "size": [
+        163.0,
+        70.0
+      ],
+      "label": "GPUWorkload",
+      "style": {
+        "stroke": [
+          47,
+          111,
+          214,
+          255
+        ],
+        "fill": [
+          230,
+          237,
+          250,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 5,
+      "kind": {
+        "Component": "Storage"
+      },
+      "pos": [
+        44.5,
+        190.0
+      ],
+      "size": [
+        154.0,
+        70.0
+      ],
+      "label": "GPUDataset",
+      "style": {
+        "stroke": [
+          63,
+          154,
+          63,
+          255
+        ],
+        "fill": [
+          231,
+          242,
+          231,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 6,
+      "kind": {
+        "Component": "Service"
+      },
+      "pos": [
+        347.0,
+        -23.0
+      ],
+      "size": [
+        150.0,
+        70.0
+      ],
+      "label": "Admission",
+      "style": {
+        "stroke": [
+          47,
+          111,
+          214,
+          255
+        ],
+        "fill": [
+          230,
+          237,
+          250,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 7,
+      "kind": {
+        "Component": "Service"
+      },
+      "pos": [
+        641.0,
+        -23.0
+      ],
+      "size": [
+        150.0,
+        70.0
+      ],
+      "label": "Execution",
+      "style": {
+        "stroke": [
+          47,
+          111,
+          214,
+          255
+        ],
+        "fill": [
+          230,
+          237,
+          250,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 8,
+      "kind": {
+        "Component": "Tool"
+      },
+      "pos": [
+        935.0,
+        -94.0
+      ],
+      "size": [
+        181.0,
+        70.0
+      ],
+      "label": "Fake provider",
+      "style": {
+        "stroke": [
+          106,
+          90,
+          205,
+          255
+        ],
+        "fill": [
+          237,
+          235,
+          249,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    },
+    {
+      "id": 9,
+      "kind": {
+        "Component": "Database"
+      },
+      "pos": [
+        939.5,
+        48.0
+      ],
+      "size": [
+        172.0,
+        70.0
+      ],
+      "label": "Usage ledger",
+      "style": {
+        "stroke": [
+          46,
+          139,
+          87,
+          255
+        ],
+        "fill": [
+          229,
+          241,
+          234,
+          255
+        ],
+        "stroke_width": 1.5,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      },
+      "styled": true
+    }
+  ],
+  "arrows": [
+    {
+      "id": 11,
+      "from": {
+        "Shape": 3
+      },
+      "to": {
+        "Shape": 6
+      },
+      "label": "",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 12,
+      "from": {
+        "Shape": 2
+      },
+      "to": {
+        "Shape": 6
+      },
+      "label": "",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 13,
+      "from": {
+        "Shape": 4
+      },
+      "to": {
+        "Shape": 6
+      },
+      "label": "",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 14,
+      "from": {
+        "Shape": 5
+      },
+      "to": {
+        "Shape": 6
+      },
+      "label": "",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 15,
+      "from": {
+        "Shape": 6
+      },
+      "to": {
+        "Shape": 7
+      },
+      "label": "reserved job",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 16,
+      "from": {
+        "Shape": 7
+      },
+      "to": {
+        "Shape": 8
+      },
+      "label": "simulate",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 17,
+      "from": {
+        "Shape": 7
+      },
+      "to": {
+        "Shape": 9
+      },
+      "label": "record",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    },
+    {
+      "id": 18,
+      "from": {
+        "Shape": 7
+      },
+      "to": {
+        "Shape": 10
+      },
+      "label": "gRPC / TLS :443",
+      "route": "Elbow",
+      "style": {
+        "stroke": [
+          30,
+          30,
+          30,
+          255
+        ],
+        "fill": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "stroke_width": 2.0,
+        "dashed": false,
+        "font_size": 14.0,
+        "dotted": false,
+        "sharp": false,
+        "opacity": 1.0,
+        "head_start": "None",
+        "head_end": "Arrow"
+      }
+    }
+  ],
+  "next_id": 18,
+  "assets": {}
+}

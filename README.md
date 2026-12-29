@@ -7,6 +7,8 @@ Submit a `GPUJob` with `kubectl`, follow its logs, and check the result from
 your cluster. GPUBridge runs the job on a remote GPU through [Modal](https://modal.com/).
 The GPU stays remote; it doesn't appear as a device on your Kubernetes nodes.
 
+![GPUBridge checks job policy in Kubernetes, then simulates the job locally or runs it on a Modal GPU.](docs/diagrams/architecture.svg)
+
 ## Quick start
 
 Try the operator locally with a **simulated GPU job**. No GPU, Modal account,
