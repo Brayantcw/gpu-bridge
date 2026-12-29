@@ -1,15 +1,21 @@
 <p align="center">
-  <img src="assets/gpu-bridge.svg" width="168" alt="GPUBridge suspension bridge">
+  <img src="assets/banner.svg" width="100%" alt="GPUBridge — a pixel-art GPU chip beside a suspension bridge">
 </p>
 
-# GPUBridge
+<h1 align="center">GPUBridge: on-demand GPUs for Kubernetes jobs</h1>
+
+<p align="center">
+  <a href="https://github.com/Brayantcw/gpu-bridge/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/Brayantcw/gpu-bridge/actions/workflows/test.yml/badge.svg"></a>
+  <a href="https://github.com/Brayantcw/gpu-bridge/actions/workflows/test-e2e.yml"><img alt="End-to-end tests" src="https://github.com/Brayantcw/gpu-bridge/actions/workflows/test-e2e.yml/badge.svg"></a>
+  <img alt="Built with Go" src="https://img.shields.io/badge/built%20with-Go-58F5C5?labelColor=0B112D">
+</p>
 
 I built GPUBridge to run affordable GPU jobs through Kubernetes without
 buying a GPU or paying for an idle GPU node.
 
-Submit a `GPUJob` with `kubectl`. GPUBridge checks the namespace quota,
-runs the workload on [Modal](https://modal.com/), and brings the logs and
-results back to Kubernetes. The GPU stays remote.
+Submit a `GPUJob` with `kubectl`. GPUBridge checks your namespace quota,
+runs the job on a remote GPU through [Modal](https://modal.com/), and
+brings the logs and results back to Kubernetes.
 
 ## Try it locally
 

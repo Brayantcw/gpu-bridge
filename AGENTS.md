@@ -80,7 +80,8 @@ Keep generated packages, datasets, weights and credentials out of Git.
 
 ## Visual assets
 
-The logo is `assets/gpu-bridge.svg`. `docs/diagrams/` contains RustyDraw sources
+Keep the standalone mascot (`assets/gpu-bridge.svg`) and README banner
+(`assets/banner.svg`) visually consistent. `docs/diagrams/` contains RustyDraw sources
 and previews using [Kubernetes icons](https://github.com/kubernetes/community/tree/master/icons)
 (Apache-2.0). With the Kubernetes pack installed, run `python3 docs/diagrams/render.py`
 using `RUSTYDRAW_BIN` and optionally `RUSTYDRAW_K8S`. Regeneration overwrites
