@@ -38,7 +38,7 @@ Use a new `-vN` name for changes.
 ## 2. Operator: deploy and register (billable)
 
 Only proceed with authorized credentials and budget. Follow the
-[Modal trial prerequisites](../README.md#modal-t4-trial) for the updated CRDs,
+[Modal trial prerequisites](guide.md#modal-t4-trial) for the updated CRDs,
 controller, namespace, identity, Modal profile, quota and paid execution switch.
 Use the same Modal workspace/environment throughout. Restrict deployment,
 GPUWorkload creation and volume writes to trusted operators. Separate volumes
@@ -118,7 +118,7 @@ separately after retaining required artifacts.
 
 ### MNIST compatibility
 
-The [original dataset and local inference commands](../README.md#train-mnist-and-run-local-inference)
+The [original dataset and local inference commands](guide.md#train-mnist-and-run-local-inference)
 are unchanged. Resume requires the updated `workloads/modal/mnist.py` and
 `training_runtime.py` deployed together **before the initial run**. Do not
 assume an existing deployment supports resume. Use the same reviewed release
